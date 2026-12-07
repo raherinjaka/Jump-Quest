@@ -1,0 +1,23 @@
+# Build Maven
+target/
+
+# Fichiers Eclipse
+.classpath
+.project
+.settings/
+bin/
+
+# Autres IDE
+.idea/
+*.iml
+.vscode/
+
+# Base de données locale et logs
+*.db
+*.db-journal
+*.sqlite
+*.log
+
+# Système
+.DS_Store
+Thumbs.db
