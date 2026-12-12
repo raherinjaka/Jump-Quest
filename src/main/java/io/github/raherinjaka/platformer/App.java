@@ -1,49 +1,104 @@
 package io.github.raherinjaka.platformer;
 
+import io.github.raherinjaka.platformer.engine.Camera;
+import io.github.raherinjaka.platformer.engine.GameLoop;
+import io.github.raherinjaka.platformer.engine.InputHandler;
+import io.github.raherinjaka.platformer.model.Player;
+import io.github.raherinjaka.platformer.model.World;
+import io.github.raherinjaka.platformer.model.level.Level;
+import io.github.raherinjaka.platformer.model.level.LevelRegistry;
+import io.github.raherinjaka.platformer.model.level.TextLevelLoader;
+import io.github.raherinjaka.platformer.render.WorldRenderer;
+import java.io.IOException;
 import javafx.application.Application;
 import javafx.scene.Group;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
+import javafx.scene.control.Alert;
+import javafx.scene.input.KeyCode;
 import javafx.stage.Stage;
 
-/** Fenêtre principale. Pour l'instant : un décor de test. */
+/** Fenêtre principale. Étape 3 : monde chargé depuis un fichier, collisions AABB, caméra et distance. */
 public final class App extends Application {
-
-    private static final int TILE = 16;
 
     @Override
     public void start(Stage stage) {
-        Canvas canvas = new Canvas(GameConfig.WINDOW_WIDTH, GameConfig.WINDOW_HEIGHT);
-        drawTestScene(canvas.getGraphicsContext2D());
-
-        stage.setTitle(GameConfig.TITLE);
-        stage.setResizable(false);
-        stage.setScene(new Scene(new Group(canvas)));
-        stage.show();
-    }
-
-    private void drawTestScene(GraphicsContext gc) {
-        gc.setImageSmoothing(false);
-        // On dessine en coordonnées logiques (384x216), JavaFX agrandit par SCALE.
-        gc.scale(GameConfig.SCALE, GameConfig.SCALE);
-
-        gc.setFill(Color.web("#5c94fc"));
-        gc.fillRect(0, 0, GameConfig.VIEW_WIDTH, GameConfig.VIEW_HEIGHT);
-
-        int groundTop = GameConfig.VIEW_HEIGHT - 3 * TILE;
-        for (int x = 0; x < GameConfig.VIEW_WIDTH; x += TILE) {
-            for (int y = groundTop; y < GameConfig.VIEW_HEIGHT; y += TILE) {
-                boolean alt = ((x / TILE) + (y / TILE)) % 2 == 0;
-                gc.setFill(alt ? Color.web("#c84c0c") : Color.web("#e08040"));
-                gc.fillRect(x, y, TILE, TILE);
-            }
+        Level level;
+        try {
+            level = new TextLevelLoader(GameConfig.TILE_SIZE).load(LevelRegistry.defaultLevel());
+        } catch (IOException e) {
+            showStartupError("Impossible de charger le niveau par défaut", e);
+            return;
         }
 
-        gc.setFill(Color.WHITE);
-        gc.setFont(Font.font("Monospaced", 10));
-        gc.fillText("Étape 1 OK : JavaFX " + System.getProperty("javafx.runtime.version"), 8, 16);
+        Canvas canvas = new Canvas(GameConfig.WINDOW_WIDTH, GameConfig.WINDOW_HEIGHT);
+        GraphicsContext gc = canvas.getGraphicsContext2D();
+        Scene scene = new Scene(new Group(canvas));
+
+        InputHandler input = new InputHandler(scene);
+        World world = new World(level);
+        Camera camera = new Camera(
+                GameConfig.VIEW_WIDTH,
+                GameConfig.VIEW_HEIGHT,
+                level.getWidthPixels(),
+                level.getHeightPixels());
+        camera.snapTo(world.getPlayer().getCenterX(), world.getPlayer().getCenterY());
+
+        WorldRenderer renderer = new WorldRenderer();
+
+        GameLoop loop = new GameLoop(
+                dt -> updateWorld(dt, input, world, camera, renderer),
+                alpha -> renderer.render(gc, world, camera, alpha));
+
+        stage.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
+            if (!isFocused) {
+                input.clear();
+            }
+        });
+        stage.setOnCloseRequest(event -> loop.stop());
+        stage.setTitle(GameConfig.TITLE + " - " + level.getDescriptor().name());
+        stage.setResizable(false);
+        stage.setScene(scene);
+        stage.show();
+
+        loop.start();
+    }
+
+    private void updateWorld(double dt, InputHandler input, World world, Camera camera, WorldRenderer renderer) {
+        if (input.isJustPressed(KeyCode.R)) {
+            world.reset();
+            renderer.resetAnimations();
+            camera.snapTo(world.getPlayer().getCenterX(), world.getPlayer().getCenterY());
+            input.endTick();
+            return;
+        }
+
+        Player player = world.getPlayer();
+        double prevX = player.getX();
+
+        boolean moveLeft = input.isDown(KeyCode.LEFT);
+        boolean moveRight = input.isDown(KeyCode.RIGHT);
+        boolean jumpPressed = input.isJustPressed(KeyCode.SPACE);
+
+        world.update(dt, moveLeft, moveRight, jumpPressed);
+        renderer.updateAnimations(world, dt);
+
+        if (Math.abs(player.getX() - prevX) > 48.0) {
+            camera.snapTo(player.getCenterX(), player.getCenterY());
+        } else {
+            camera.update(dt, player.getCenterX(), player.getCenterY());
+        }
+
+        input.endTick();
+    }
+
+    private void showStartupError(String message, Exception cause) {
+        System.err.println(message + " : " + cause.getMessage());
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(GameConfig.TITLE);
+        alert.setHeaderText(message);
+        alert.setContentText(cause.getMessage());
+        alert.showAndWait();
     }
 }
