@@ -3,6 +3,7 @@ package io.github.raherinjaka.platformer;
 import io.github.raherinjaka.platformer.engine.Camera;
 import io.github.raherinjaka.platformer.engine.GameLoop;
 import io.github.raherinjaka.platformer.engine.InputHandler;
+import io.github.raherinjaka.platformer.model.GameEvent;
 import io.github.raherinjaka.platformer.model.Player;
 import io.github.raherinjaka.platformer.model.World;
 import io.github.raherinjaka.platformer.model.level.Level;
@@ -74,9 +75,6 @@ public final class App extends Application {
             return;
         }
 
-        Player player = world.getPlayer();
-        double prevX = player.getX();
-
         boolean moveLeft = input.isDown(KeyCode.LEFT);
         boolean moveRight = input.isDown(KeyCode.RIGHT);
         boolean jumpPressed = input.isJustPressed(KeyCode.SPACE);
@@ -86,7 +84,10 @@ public final class App extends Application {
         world.update(dt, moveLeft, moveRight, jumpPressed, shootPressed);
         renderer.updateAnimations(world, dt);
 
-        if (Math.abs(player.getX() - prevX) > 48.0) {
+        Player player = world.getPlayer();
+        boolean respawned = !world.isGameOver() && world.getEvents().stream()
+                .anyMatch(event -> event.type() == GameEvent.Type.LIFE_LOST);
+        if (respawned) {
             camera.snapTo(player.getCenterX(), player.getCenterY());
         } else {
             camera.update(dt, player.getCenterX(), player.getCenterY());

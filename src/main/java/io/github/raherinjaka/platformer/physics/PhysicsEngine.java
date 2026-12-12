@@ -13,11 +13,16 @@ public final class PhysicsEngine {
 
     private static final double EPSILON = 0.001;
     private static final double PLATFORM_TOLERANCE = 2.0;
+    /** Sol exigé de chaque côté d'un point de réapparition (pixels). */
+    private static final double SAFE_MARGIN = 8.0;
 
     /** Résultat d'un pas de simulation pour le joueur. */
     public enum StepOutcome {
         NONE,
-        HAZARD_OR_PIT,
+        /** Contact avec une tuile dangereuse. */
+        HAZARD,
+        /** Chute sous le niveau. */
+        FELL_OUT,
         REACHED_FINISH
     }
 
@@ -36,7 +41,7 @@ public final class PhysicsEngine {
         player.setOnGround(grounded);
 
         if (player.getY() > level.getHeightPixels() + level.getTileSize() * 2.0) {
-            return StepOutcome.HAZARD_OR_PIT;
+            return StepOutcome.FELL_OUT;
         }
 
         StepOutcome tileOutcome = inspectOverlappingTiles(player, level);
@@ -162,7 +167,7 @@ public final class PhysicsEngine {
             for (int col = leftCol; col <= rightCol; col++) {
                 TileType tile = level.getTile(col, row);
                 if (tile.isHazard()) {
-                    return StepOutcome.HAZARD_OR_PIT;
+                    return StepOutcome.HAZARD;
                 }
                 if (tile.isFinishLine()) {
                     return StepOutcome.REACHED_FINISH;
@@ -172,22 +177,23 @@ public final class PhysicsEngine {
         return StepOutcome.NONE;
     }
 
+    /**
+     * Mémorise la position seulement si le sol se prolonge de chaque côté : on ne réapparaît
+     * ainsi jamais au ras d'un trou ou collé à des pics.
+     */
     private void updateSafePositionIfSupported(Player player, Level level) {
         int tileSize = level.getTileSize();
-        int leftCol = toTileIndex(player.getX(), tileSize);
-        int rightCol = toTileIndex(player.getX() + player.getWidth() - EPSILON, tileSize);
+        int leftCol = toTileIndex(player.getX() - SAFE_MARGIN, tileSize);
+        int rightCol = toTileIndex(player.getX() + player.getWidth() + SAFE_MARGIN - EPSILON, tileSize);
         int footRow = toTileIndex(player.getY() + player.getHeight() + 1.0, tileSize);
         int bodyRow = toTileIndex(player.getY() + player.getHeight() - EPSILON, tileSize);
 
-        TileType leftSupport = level.getTile(leftCol, footRow);
-        TileType rightSupport = level.getTile(rightCol, footRow);
-        TileType leftBody = level.getTile(leftCol, bodyRow);
-        TileType rightBody = level.getTile(rightCol, bodyRow);
-
-        if (leftSupport.isSolid() && rightSupport.isSolid()
-                && !leftBody.isHazard() && !rightBody.isHazard()) {
-            player.markSafePosition(player.getX(), player.getY());
+        for (int col = leftCol; col <= rightCol; col++) {
+            if (!level.getTile(col, footRow).isSolid() || level.getTile(col, bodyRow).isHazard()) {
+                return;
+            }
         }
+        player.markSafePosition(player.getX(), player.getY());
     }
 
     private static int toTileIndex(double pixelCoord, int tileSize) {

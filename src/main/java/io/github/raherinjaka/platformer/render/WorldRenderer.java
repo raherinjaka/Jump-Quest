@@ -43,6 +43,10 @@ public final class WorldRenderer {
     /** Durée de l'éclat affiché à l'endroit d'une pièce ramassée (secondes). */
     private static final double SPARKLE_DURATION = 0.25;
     private static final Color SPARKLE_COLOR = Color.web("#fef9c3");
+    /** Demi-période du clignotement pendant l'invincibilité (secondes). */
+    private static final double BLINK_INTERVAL = 0.08;
+    /** Laisse voir l'animation de mort avant d'afficher « Game Over » (secondes). */
+    private static final double GAME_OVER_DELAY = 0.8;
 
     private static final Color SKY_TOP = Color.web("#5c94fc");
     private static final Color SKY_HORIZON = Color.web("#8ab4ff");
@@ -59,6 +63,7 @@ public final class WorldRenderer {
     private final List<Sparkle> sparkles = new ArrayList<>();
     private final SpriteSheet playerSheet;
     private final Animator<PlayerState> playerAnimator;
+    private double timeSinceGameOver;
 
     public WorldRenderer() {
         this.playerSheet = loadPlayerSheet();
@@ -70,6 +75,7 @@ public final class WorldRenderer {
         Objects.requireNonNull(world, "world requis");
         playerAnimator.update(world.getPlayer().getState(), dt);
         coinSpin.update(dt);
+        timeSinceGameOver = world.isGameOver() ? timeSinceGameOver + dt : 0.0;
 
         sparkles.forEach(sparkle -> sparkle.age += dt);
         sparkles.removeIf(sparkle -> sparkle.age >= SPARKLE_DURATION);
@@ -84,6 +90,7 @@ public final class WorldRenderer {
         playerAnimator.reset();
         coinSpin.reset();
         sparkles.clear();
+        timeSinceGameOver = 0.0;
     }
 
     public void render(GraphicsContext gc, World world, Camera camera, double alpha) {
@@ -107,10 +114,8 @@ public final class WorldRenderer {
         drawPlayer(gc, world.getPlayer(), camX, camY, alpha);
         drawArrows(gc, world, camX, camY, alpha);
         drawSparkles(gc, camX, camY);
-        hudRenderer.render(gc, world.getScore().getCoins(), world.getCoins().size(),
-                world.getScore().getDiamonds(), world.getDistanceMeters(),
-                world.getLevel().getTargetDistanceMeters());
-        drawVictory(gc, world);
+        hudRenderer.render(gc, world);
+        drawEndMessage(gc, world);
 
         gc.restore();
     }
@@ -142,6 +147,12 @@ public final class WorldRenderer {
                 new Animation(0.20, false, new Animation.Frame(5, 0)));
         animator.register(PlayerState.FALL,
                 new Animation(0.20, false, new Animation.Frame(1, 0)));
+        animator.register(PlayerState.HURT,
+                new Animation(0.20, false, new Animation.Frame(0, 3)));
+        animator.register(PlayerState.DEAD,
+                new Animation(0.30, false,
+                        new Animation.Frame(0, 3),
+                        new Animation.Frame(3, 3)));
         return animator;
     }
 
@@ -168,6 +179,11 @@ public final class WorldRenderer {
         int px = (int) Math.round(player.interpolatedX(alpha)) - camX;
         int py = (int) Math.round(player.interpolatedY(alpha)) - camY;
 
+        // Clignotement : le joueur est masqué un intervalle sur deux.
+        if (player.isInvincible() && (int) (player.getInvincibilityLeft() / BLINK_INTERVAL) % 2 == 1) {
+            return;
+        }
+
         if (playerSheet != null) {
             Animation.Frame frame = playerFrame(player);
             int spriteX = px - (playerSheet.getTileWidth() - player.getWidth()) / 2;
@@ -193,7 +209,7 @@ public final class WorldRenderer {
     /** Frame à afficher : l'animation de déplacement, ou sa variante arc tendu pendant un tir. */
     private Animation.Frame playerFrame(Player player) {
         Animation.Frame movement = playerAnimator.currentFrame();
-        if (!player.isShooting()) {
+        if (!player.isShooting() || player.getState() == PlayerState.HURT) {
             return movement;
         }
         return switch (player.getState()) {
@@ -257,17 +273,22 @@ public final class WorldRenderer {
         }
     }
 
-    /** Message provisoire, remplacé par l'écran de victoire à l'étape 6. */
-    private void drawVictory(GraphicsContext gc, World world) {
-        if (!world.isLevelCompleted()) {
-            return;
+    /** Messages provisoires, remplacés par les écrans de fin à l'étape 6. */
+    private void drawEndMessage(GraphicsContext gc, World world) {
+        if (world.isLevelCompleted()) {
+            drawMessage(gc, "VICTOIRE ! Arrivee atteinte (" + world.getDistanceMeters() + " m)");
+        } else if (world.isGameOver() && timeSinceGameOver >= GAME_OVER_DELAY) {
+            drawMessage(gc, "GAME OVER - " + world.getDistanceMeters() + " m parcourus");
         }
+    }
+
+    private void drawMessage(GraphicsContext gc, String title) {
         gc.setFill(HUD_BG);
         gc.fillRect(62, 76, 260, 44);
 
         gc.setFill(Color.web("#fde047"));
         gc.setFont(Font.font("Monospaced", 12));
-        gc.fillText("VICTOIRE ! Arrivee atteinte (" + world.getDistanceMeters() + " m)", 72, 95);
+        gc.fillText(title, 72, 95);
 
         gc.setFill(Color.WHITE);
         gc.setFont(Font.font("Monospaced", 9));

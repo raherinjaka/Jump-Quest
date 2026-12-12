@@ -1,13 +1,15 @@
 package io.github.raherinjaka.platformer.render;
 
 import io.github.raherinjaka.platformer.GameConfig;
+import io.github.raherinjaka.platformer.model.Player;
+import io.github.raherinjaka.platformer.model.World;
 import java.io.IOException;
 import java.util.Objects;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 /**
- * HUD en pixel art : pièces et diamants en haut à gauche, distance en haut à droite.
+ * HUD en pixel art : pièces et diamants à gauche, vies au centre, distance à droite.
  * Les chiffres sont des matrices 5 x 7, donc parfaitement nets après agrandissement.
  */
 public final class HudRenderer {
@@ -46,6 +48,8 @@ public final class HudRenderer {
     private final SpriteSheet coinSheet;
     private final SpriteSheet diamondSheet;
 
+    private final SpriteSheet heartSheet;
+
     private int lastCoins;
     private long bounceStart;
     private boolean bouncing;
@@ -53,17 +57,35 @@ public final class HudRenderer {
     public HudRenderer() {
         this.coinSheet = loadIcon("/sprites/coin.png");
         this.diamondSheet = loadIcon("/sprites/diamond.png");
+        this.heartSheet = loadIcon("/sprites/heart.png");
     }
 
     /** Dessine le HUD en coordonnées logiques (384 x 216). */
-    public void render(GraphicsContext gc, int coins, int totalCoins, int diamonds,
-            int distance, int targetDistance) {
+    public void render(GraphicsContext gc, World world) {
         Objects.requireNonNull(gc, "gc requis");
+        Objects.requireNonNull(world, "world requis");
 
+        int coins = world.getScore().getCoins();
         drawCounter(gc, coinSheet, MARGIN, MARGIN - bounceOffset(coins),
-                String.format("x%03d/%03d", coins, totalCoins));
-        drawCounter(gc, diamondSheet, DIAMOND_X, MARGIN, String.format("x%02d", diamonds));
+                String.format("x%03d/%03d", coins, world.getCoins().size()));
+        drawCounter(gc, diamondSheet, DIAMOND_X, MARGIN,
+                String.format("x%02d", world.getScore().getDiamonds()));
+        drawLives(gc, world.getPlayer().getLives());
+        drawDistance(gc, world.getDistanceMeters(), world.getLevel().getTargetDistanceMeters());
+    }
 
+    /** Un cœur plein par vie restante, un cœur vide par vie perdue. */
+    private void drawLives(GraphicsContext gc, int lives) {
+        if (heartSheet == null) {
+            return;
+        }
+        int x = (GameConfig.VIEW_WIDTH - Player.MAX_LIVES * GameConfig.TILE_SIZE) / 2;
+        for (int i = 0; i < Player.MAX_LIVES; i++) {
+            heartSheet.drawTile(gc, i < lives ? 0 : 1, 0, x + i * GameConfig.TILE_SIZE, MARGIN);
+        }
+    }
+
+    private void drawDistance(GraphicsContext gc, int distance, int targetDistance) {
         String text = String.format("%03d/%03dm", distance, targetDistance);
         int right = GameConfig.VIEW_WIDTH - MARGIN;
         drawText(gc, text, right - text.length() * ADVANCE, MARGIN + 4);

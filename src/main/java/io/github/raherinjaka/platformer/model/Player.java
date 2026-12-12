@@ -10,6 +10,12 @@ public final class Player extends Entity {
 
     public static final int WIDTH = 12;
     public static final int HEIGHT = 16;
+    public static final int MAX_LIVES = 3;
+
+    /** Protection après la perte d'une vie (secondes). */
+    private static final double INVINCIBILITY_DURATION = 2.5;
+    /** Durée de la pose « blessé » au retour en jeu (secondes). */
+    private static final double HURT_DURATION = 0.4;
 
     /** Durée d'affichage de la pose de tir (secondes). */
     private static final double SHOOT_POSE_DURATION = 0.25;
@@ -33,6 +39,9 @@ public final class Player extends Entity {
     private double shootCooldownTime;
     private double coyoteTimeLeft;
     private double jumpBufferLeft;
+    private double invincibilityLeft;
+    private double hurtLeft;
+    private int lives = MAX_LIVES;
 
     private boolean onGround;
     private boolean facingRight = true;
@@ -82,8 +91,10 @@ public final class Player extends Entity {
                 : Math.max(value - maxStep, target);
     }
 
-    /** Fait avancer les chronomètres de tir d'un pas fixe. */
-    public void tickShootTimers(double dt) {
+    /** Fait avancer les chronomètres de tir, de blessure et d'invincibilité d'un pas fixe. */
+    public void tickTimers(double dt) {
+        invincibilityLeft = countDown(invincibilityLeft, dt);
+        hurtLeft = countDown(hurtLeft, dt);
         shootPoseTime = countDown(shootPoseTime, dt);
         shootCooldownTime = countDown(shootCooldownTime, dt);
     }
@@ -106,16 +117,57 @@ public final class Player extends Entity {
         return shootPoseTime > 0.0;
     }
 
+    /**
+     * Retire une vie. S'il en reste, le joueur devient invincible un court moment.
+     * L'appelant décide si le coup compte : une chute dans le vide coûte une vie
+     * même pendant l'invincibilité.
+     *
+     * @return {@code true} si le joueur est encore en vie
+     */
+    public boolean loseLife() {
+        if (!alive) {
+            return false;
+        }
+        lives--;
+        if (lives <= 0) {
+            alive = false;
+            vx = 0.0;
+            vy = 0.0;
+            shootPoseTime = 0.0;
+            invincibilityLeft = 0.0;
+            refreshState();
+            return false;
+        }
+        invincibilityLeft = INVINCIBILITY_DURATION;
+        hurtLeft = HURT_DURATION;
+        return true;
+    }
+
+    public int getLives() {
+        return lives;
+    }
+
+    public boolean isInvincible() {
+        return invincibilityLeft > 0.0;
+    }
+
+    /** Temps d'invincibilité restant, utilisé pour le clignotement. */
+    public double getInvincibilityLeft() {
+        return invincibilityLeft;
+    }
+
     private static double countDown(double time, double dt) {
         double remaining = time - dt;
         // Le seuil absorbe les erreurs d'arrondi des soustractions successives.
         return remaining > 1e-9 ? remaining : 0.0;
     }
 
-    /** Met à jour l'état logique (repos, course, saut, chute) après résolution physique. */
+    /** Met à jour l'état logique après résolution physique. */
     public void refreshState() {
         if (!alive) {
             state = PlayerState.DEAD;
+        } else if (hurtLeft > 0.0) {
+            state = PlayerState.HURT;
         } else if (!onGround) {
             state = vy < 0.0 ? PlayerState.JUMP : PlayerState.FALL;
         } else if (Math.abs(vx) > 1.0) {

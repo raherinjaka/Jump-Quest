@@ -8,11 +8,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Conteneur logique de la partie en cours (aucune dépendance JavaFX).
  *
- * <p>Coordonne le niveau, le joueur et la physique ; accueillera les pièces et ennemis à l'étape 5.
+ * <p>Coordonne le niveau, le joueur, la physique, les pièces et les vies ; accueillera les ennemis.
  */
 public final class World {
 
@@ -26,7 +27,8 @@ public final class World {
     private final Level level;
     private final PhysicsEngine physicsEngine;
     private Player player;
-    private boolean levelCompleted;
+    /** {@code null} tant que la partie est en cours. */
+    private GameOutcome outcome;
 
     public World(Level level) {
         this(level, new PhysicsEngine());
@@ -41,7 +43,7 @@ public final class World {
     /** Réinitialise le monde au point de départ du niveau. */
     public void reset() {
         this.player = new Player(level.getSpawnX(), level.getSpawnY(Player.HEIGHT));
-        this.levelCompleted = false;
+        this.outcome = null;
         this.arrows.clear();
         this.events.clear();
         this.score.reset();
@@ -56,7 +58,7 @@ public final class World {
     public void update(double dt, boolean moveLeft, boolean moveRight, boolean jumpPressed,
             boolean shootPressed) {
         events.clear();
-        if (levelCompleted) {
+        if (outcome != null) {
             player.capturePreviousPosition();
             arrows.clear();
             return;
@@ -67,22 +69,37 @@ public final class World {
                 PhysicsConfig.MOVE_SPEED, PhysicsConfig.JUMP_VELOCITY, dt)) {
             emit(GameEvent.Type.JUMP, player.getX(), player.getY());
         }
-        player.tickShootTimers(dt);
+        player.tickTimers(dt);
 
-        PhysicsEngine.StepOutcome outcome = physicsEngine.step(player, level, dt);
+        PhysicsEngine.StepOutcome step = physicsEngine.step(player, level, dt);
         player.updateMaxDistance();
         player.refreshState();
         updateArrows(dt);
-        if (outcome != PhysicsEngine.StepOutcome.HAZARD_OR_PIT) {
-            collectCoins();
+
+        boolean fell = step == PhysicsEngine.StepOutcome.FELL_OUT;
+        boolean hurt = step == PhysicsEngine.StepOutcome.HAZARD && !player.isInvincible();
+        if (fell || hurt) {
+            handleLifeLost();
+            return;
         }
 
-        if (outcome == PhysicsEngine.StepOutcome.HAZARD_OR_PIT) {
-            player.respawnAtLastSafePosition();
-        } else if (outcome == PhysicsEngine.StepOutcome.REACHED_FINISH) {
-            levelCompleted = true;
+        collectCoins();
+        if (step == PhysicsEngine.StepOutcome.REACHED_FINISH) {
+            outcome = GameOutcome.WIN;
         } else if (shootPressed && player.tryShoot()) {
             spawnArrow();
+        }
+    }
+
+    /** Retire une vie, puis fait réapparaître le joueur ou termine la partie. */
+    private void handleLifeLost() {
+        emit(GameEvent.Type.LIFE_LOST, player.getX(), player.getY());
+        arrows.clear();
+        if (player.loseLife()) {
+            player.respawnAtLastSafePosition();
+        } else {
+            outcome = GameOutcome.GAMEOVER;
+            emit(GameEvent.Type.GAME_OVER, player.getX(), player.getY());
         }
     }
 
@@ -145,8 +162,17 @@ public final class World {
         return player;
     }
 
+    /** Issue de la partie, vide tant qu'elle est en cours. */
+    public Optional<GameOutcome> getOutcome() {
+        return Optional.ofNullable(outcome);
+    }
+
     public boolean isLevelCompleted() {
-        return levelCompleted;
+        return outcome == GameOutcome.WIN;
+    }
+
+    public boolean isGameOver() {
+        return outcome == GameOutcome.GAMEOVER;
     }
 
     public int getDistanceMeters() {

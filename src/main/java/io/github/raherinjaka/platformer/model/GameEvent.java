@@ -9,6 +9,8 @@ public record GameEvent(Type type, double x, double y) {
     public enum Type {
         JUMP,
         SHOOT,
-        COIN_COLLECTED
+        COIN_COLLECTED,
+        LIFE_LOST,
+        GAME_OVER
     }
 }
