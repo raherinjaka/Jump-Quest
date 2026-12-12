@@ -1,0 +1,141 @@
+package io.github.raherinjaka.platformer.render;
+
+import io.github.raherinjaka.platformer.GameConfig;
+import java.io.IOException;
+import java.util.Objects;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.paint.Color;
+
+/**
+ * HUD en pixel art : pièces et diamants en haut à gauche, distance en haut à droite.
+ * Les chiffres sont des matrices 5 x 7, donc parfaitement nets après agrandissement.
+ */
+public final class HudRenderer {
+
+    private static final int MARGIN = 6;
+    private static final int GLYPH_WIDTH = 5;
+    private static final int ADVANCE = GLYPH_WIDTH + 1;
+    private static final int BAR_WIDTH = 60;
+    /** Position du compteur de diamants, après la place prise par "x000/000". */
+    private static final int DIAMOND_X = MARGIN + 80;
+    private static final long BOUNCE_NANOS = 200_000_000L;
+    private static final int BOUNCE_HEIGHT = 3;
+
+    private static final Color TEXT = Color.web("#ffffff");
+    private static final Color SHADOW = Color.web("#0f172a");
+    private static final Color BAR_FILL = Color.web("#fde047");
+
+    private static final String CHARS = "0123456789x/m";
+    /** Une ligne par rangée de pixels ; le bit de poids fort est à gauche. */
+    private static final int[][] GLYPHS = {
+        {0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110},
+        {0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110},
+        {0b01110, 0b10001, 0b00001, 0b00110, 0b01000, 0b10000, 0b11111},
+        {0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110},
+        {0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010},
+        {0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110},
+        {0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110},
+        {0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000},
+        {0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110},
+        {0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100},
+        {0b00000, 0b00000, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001},
+        {0b00001, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b10000},
+        {0b00000, 0b00000, 0b11010, 0b10101, 0b10101, 0b10101, 0b10101},
+    };
+
+    private final SpriteSheet coinSheet;
+    private final SpriteSheet diamondSheet;
+
+    private int lastCoins;
+    private long bounceStart;
+    private boolean bouncing;
+
+    public HudRenderer() {
+        this.coinSheet = loadIcon("/sprites/coin.png");
+        this.diamondSheet = loadIcon("/sprites/diamond.png");
+    }
+
+    /** Dessine le HUD en coordonnées logiques (384 x 216). */
+    public void render(GraphicsContext gc, int coins, int totalCoins, int diamonds,
+            int distance, int targetDistance) {
+        Objects.requireNonNull(gc, "gc requis");
+
+        drawCounter(gc, coinSheet, MARGIN, MARGIN - bounceOffset(coins),
+                String.format("x%03d/%03d", coins, totalCoins));
+        drawCounter(gc, diamondSheet, DIAMOND_X, MARGIN, String.format("x%02d", diamonds));
+
+        String text = String.format("%03d/%03dm", distance, targetDistance);
+        int right = GameConfig.VIEW_WIDTH - MARGIN;
+        drawText(gc, text, right - text.length() * ADVANCE, MARGIN + 4);
+
+        int barX = right - BAR_WIDTH;
+        int barY = MARGIN + 14;
+        double progress = targetDistance > 0 ? Math.min(1.0, distance / (double) targetDistance) : 0.0;
+        gc.setFill(SHADOW);
+        gc.fillRect(barX - 1, barY - 1, BAR_WIDTH + 2, 4);
+        gc.setFill(BAR_FILL);
+        gc.fillRect(barX, barY, (int) (BAR_WIDTH * progress), 2);
+    }
+
+    /** Hauteur du rebond en pixels : déclenché quand le nombre de pièces augmente. */
+    private int bounceOffset(int coins) {
+        long now = System.nanoTime();
+        if (coins > lastCoins) {
+            bounceStart = now;
+            bouncing = true;
+        } else if (coins < lastCoins) {
+            bouncing = false; // partie recommencée
+        }
+        lastCoins = coins;
+
+        if (!bouncing) {
+            return 0;
+        }
+        long elapsed = now - bounceStart;
+        if (elapsed >= BOUNCE_NANOS) {
+            bouncing = false;
+            return 0;
+        }
+        return (int) Math.round(Math.sin(Math.PI * elapsed / BOUNCE_NANOS) * BOUNCE_HEIGHT);
+    }
+
+    private void drawCounter(GraphicsContext gc, SpriteSheet icon, int x, int y, String text) {
+        if (icon != null) {
+            icon.drawTile(gc, 0, 0, x, y);
+        }
+        drawText(gc, text, x + 19, y + 4);
+    }
+
+    /** Écrit avec une ombre d'un pixel pour rester lisible sur le ciel comme sur la terre. */
+    private void drawText(GraphicsContext gc, String text, int x, int y) {
+        drawGlyphs(gc, text, x + 1, y + 1, SHADOW);
+        drawGlyphs(gc, text, x, y, TEXT);
+    }
+
+    private void drawGlyphs(GraphicsContext gc, String text, int x, int y, Color color) {
+        gc.setFill(color);
+        for (int i = 0; i < text.length(); i++) {
+            int index = CHARS.indexOf(text.charAt(i));
+            if (index < 0) {
+                continue;
+            }
+            int[] rows = GLYPHS[index];
+            for (int row = 0; row < rows.length; row++) {
+                for (int col = 0; col < GLYPH_WIDTH; col++) {
+                    if ((rows[row] & (1 << (GLYPH_WIDTH - 1 - col))) != 0) {
+                        gc.fillRect(x + i * ADVANCE + col, y + row, 1, 1);
+                    }
+                }
+            }
+        }
+    }
+
+    private static SpriteSheet loadIcon(String path) {
+        try {
+            return SpriteSheet.load(path, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+        } catch (IOException e) {
+            System.out.println("Info : " + path + " absent, icône du HUD masquée.");
+            return null;
+        }
+    }
+}

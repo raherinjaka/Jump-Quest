@@ -16,12 +16,23 @@ public final class Player extends Entity {
     /** Délai minimal entre deux flèches (secondes). */
     private static final double SHOOT_COOLDOWN = 0.40;
 
+    /** Gain de vitesse (px/s²) : vitesse maximale atteinte en 0,18 s environ. */
+    private static final double ACCELERATION = 600.0;
+    /** Freinage et demi-tour (px/s²) : arrêt en 0,14 s environ. */
+    private static final double DECELERATION = 800.0;
+    /** Temps pendant lequel on peut encore sauter après avoir quitté un bord (secondes). */
+    private static final double COYOTE_TIME = 0.10;
+    /** Temps pendant lequel un appui fait avant l'atterrissage reste valable (secondes). */
+    private static final double JUMP_BUFFER_TIME = 0.12;
+
     private final double spawnX;
     private double lastSafeX;
     private double lastSafeY;
     private double maxDistancePx;
     private double shootPoseTime;
     private double shootCooldownTime;
+    private double coyoteTimeLeft;
+    private double jumpBufferLeft;
 
     private boolean onGround;
     private boolean facingRight = true;
@@ -36,21 +47,39 @@ public final class Player extends Entity {
 
     /**
      * Applique les commandes de déplacement horizontal et de saut avant le pas physique.
+     *
+     * @return vrai si un saut démarre pendant ce pas
      */
-    public void applyInput(boolean moveLeft, boolean moveRight, boolean jumpPressed,
-            double moveSpeed, double jumpVelocity) {
+    public boolean applyInput(boolean moveLeft, boolean moveRight, boolean jumpPressed,
+            double moveSpeed, double jumpVelocity, double dt) {
         int direction = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
-        this.vx = direction * moveSpeed;
+        double targetVx = direction * moveSpeed;
+        boolean braking = direction == 0 || vx * direction < 0.0;
+        this.vx = approach(vx, targetVx, (braking ? DECELERATION : ACCELERATION) * dt);
         if (direction > 0) {
             this.facingRight = true;
         } else if (direction < 0) {
             this.facingRight = false;
         }
 
-        if (jumpPressed && onGround) {
+        coyoteTimeLeft = onGround ? COYOTE_TIME : countDown(coyoteTimeLeft, dt);
+        jumpBufferLeft = jumpPressed ? JUMP_BUFFER_TIME : countDown(jumpBufferLeft, dt);
+
+        if (jumpBufferLeft > 0.0 && coyoteTimeLeft > 0.0) {
             this.vy = jumpVelocity;
             this.onGround = false;
+            // Les deux fenêtres sont consommées : pas de second saut en l'air.
+            this.coyoteTimeLeft = 0.0;
+            this.jumpBufferLeft = 0.0;
+            return true;
         }
+        return false;
+    }
+
+    private static double approach(double value, double target, double maxStep) {
+        return value < target
+                ? Math.min(value + maxStep, target)
+                : Math.max(value - maxStep, target);
     }
 
     /** Fait avancer les chronomètres de tir d'un pas fixe. */
@@ -123,6 +152,8 @@ public final class Player extends Entity {
         this.onGround = false;
         this.shootPoseTime = 0.0;
         this.shootCooldownTime = 0.0;
+        this.coyoteTimeLeft = 0.0;
+        this.jumpBufferLeft = 0.0;
         refreshState();
     }
 

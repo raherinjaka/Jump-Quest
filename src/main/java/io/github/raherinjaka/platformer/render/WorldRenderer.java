@@ -3,10 +3,14 @@ package io.github.raherinjaka.platformer.render;
 import io.github.raherinjaka.platformer.GameConfig;
 import io.github.raherinjaka.platformer.engine.Camera;
 import io.github.raherinjaka.platformer.model.Arrow;
+import io.github.raherinjaka.platformer.model.Coin;
+import io.github.raherinjaka.platformer.model.GameEvent;
 import io.github.raherinjaka.platformer.model.Player;
 import io.github.raherinjaka.platformer.model.PlayerState;
 import io.github.raherinjaka.platformer.model.World;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import javafx.scene.canvas.GraphicsContext;
@@ -35,12 +39,24 @@ public final class WorldRenderer {
             new Animation.Frame(4, 0), new Animation.Frame(2, 2),
             new Animation.Frame(1, 0), new Animation.Frame(5, 1));
 
+    private static final String COIN_SPRITES_PATH = "/sprites/coin.png";
+    /** Durée de l'éclat affiché à l'endroit d'une pièce ramassée (secondes). */
+    private static final double SPARKLE_DURATION = 0.25;
+    private static final Color SPARKLE_COLOR = Color.web("#fef9c3");
+
     private static final Color SKY_TOP = Color.web("#5c94fc");
     private static final Color SKY_HORIZON = Color.web("#8ab4ff");
     private static final Color CLOUD_COLOR = Color.web("#f8fafc");
     private static final Color HUD_BG = Color.rgb(15, 23, 42, 0.65);
 
     private final TileRenderer tileRenderer = new TileRenderer();
+    private final HudRenderer hudRenderer = new HudRenderer();
+    private final SpriteSheet coinSheet = loadCoinSheet();
+    /** Toutes les pièces tournent en phase, comme dans les jeux de plateforme classiques. */
+    private final Animation coinSpin = new Animation(0.12, true,
+            new Animation.Frame(0, 0), new Animation.Frame(1, 0),
+            new Animation.Frame(2, 0), new Animation.Frame(3, 0));
+    private final List<Sparkle> sparkles = new ArrayList<>();
     private final SpriteSheet playerSheet;
     private final Animator<PlayerState> playerAnimator;
 
@@ -53,10 +69,21 @@ public final class WorldRenderer {
     public void updateAnimations(World world, double dt) {
         Objects.requireNonNull(world, "world requis");
         playerAnimator.update(world.getPlayer().getState(), dt);
+        coinSpin.update(dt);
+
+        sparkles.forEach(sparkle -> sparkle.age += dt);
+        sparkles.removeIf(sparkle -> sparkle.age >= SPARKLE_DURATION);
+        for (GameEvent event : world.getEvents()) {
+            if (event.type() == GameEvent.Type.COIN_COLLECTED) {
+                sparkles.add(new Sparkle((int) event.x(), (int) event.y()));
+            }
+        }
     }
 
     public void resetAnimations() {
         playerAnimator.reset();
+        coinSpin.reset();
+        sparkles.clear();
     }
 
     public void render(GraphicsContext gc, World world, Camera camera, double alpha) {
@@ -76,9 +103,14 @@ public final class WorldRenderer {
                 camera.getViewWidth(), camera.getViewHeight());
         tileRenderer.renderDecorations(gc, world.getLevel(), camX, camY,
                 camera.getViewWidth(), camera.getViewHeight());
+        drawCoins(gc, world, camX, camY);
         drawPlayer(gc, world.getPlayer(), camX, camY, alpha);
         drawArrows(gc, world, camX, camY, alpha);
-        drawOverlayInfo(gc, world);
+        drawSparkles(gc, camX, camY);
+        hudRenderer.render(gc, world.getScore().getCoins(), world.getCoins().size(),
+                world.getScore().getDiamonds(), world.getDistanceMeters(),
+                world.getLevel().getTargetDistanceMeters());
+        drawVictory(gc, world);
 
         gc.restore();
     }
@@ -185,28 +217,72 @@ public final class WorldRenderer {
         }
     }
 
-    private void drawOverlayInfo(GraphicsContext gc, World world) {
-        int distance = world.getDistanceMeters();
-        int target = world.getLevel().getTargetDistanceMeters();
+    private void drawCoins(GraphicsContext gc, World world, int camX, int camY) {
+        Animation.Frame frame = coinSpin.currentFrame();
+        for (Coin coin : world.getCoins()) {
+            int x = (int) coin.getX() - camX;
+            int y = (int) coin.getY() - camY;
+            if (coin.isCollected() || x <= -GameConfig.TILE_SIZE || x >= GameConfig.VIEW_WIDTH) {
+                continue;
+            }
+            if (coinSheet != null) {
+                coinSheet.drawTile(gc, frame.col(), frame.row(), x, y);
+            } else {
+                gc.setFill(Color.web("#fbbf24"));
+                gc.fillOval(x + 3, y + 2, 10, 12);
+            }
+        }
+    }
 
+    /** Quatre points qui s'écartent du centre de la pièce. */
+    private void drawSparkles(GraphicsContext gc, int camX, int camY) {
+        gc.setFill(SPARKLE_COLOR);
+        for (Sparkle sparkle : sparkles) {
+            int radius = 3 + (int) (sparkle.age / SPARKLE_DURATION * 6);
+            int cx = sparkle.x + GameConfig.TILE_SIZE / 2 - camX;
+            int cy = sparkle.y + GameConfig.TILE_SIZE / 2 - camY;
+            gc.fillRect(cx - radius, cy - 1, 2, 2);
+            gc.fillRect(cx + radius - 2, cy - 1, 2, 2);
+            gc.fillRect(cx - 1, cy - radius, 2, 2);
+            gc.fillRect(cx - 1, cy + radius - 2, 2, 2);
+        }
+    }
+
+    private static SpriteSheet loadCoinSheet() {
+        try {
+            return SpriteSheet.load(COIN_SPRITES_PATH, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+        } catch (IOException e) {
+            System.out.println("Info : " + COIN_SPRITES_PATH + " absent, rendu vectoriel utilisé.");
+            return null;
+        }
+    }
+
+    /** Message provisoire, remplacé par l'écran de victoire à l'étape 6. */
+    private void drawVictory(GraphicsContext gc, World world) {
+        if (!world.isLevelCompleted()) {
+            return;
+        }
         gc.setFill(HUD_BG);
-        gc.fillRect(6, 6, 148, 16);
+        gc.fillRect(62, 76, 260, 44);
+
+        gc.setFill(Color.web("#fde047"));
+        gc.setFont(Font.font("Monospaced", 12));
+        gc.fillText("VICTOIRE ! Arrivee atteinte (" + world.getDistanceMeters() + " m)", 72, 95);
 
         gc.setFill(Color.WHITE);
         gc.setFont(Font.font("Monospaced", 9));
-        gc.fillText("Distance : " + distance + " m / " + target + " m", 10, 17);
+        gc.fillText("Appuie sur R pour recommencer", 112, 111);
+    }
 
-        if (world.isLevelCompleted()) {
-            gc.setFill(HUD_BG);
-            gc.fillRect(62, 76, 260, 44);
+    /** Éclat en cours après le ramassage d'une pièce. */
+    private static final class Sparkle {
+        private final int x;
+        private final int y;
+        private double age;
 
-            gc.setFill(Color.web("#fde047"));
-            gc.setFont(Font.font("Monospaced", 12));
-            gc.fillText("VICTOIRE ! Arrivee atteinte (" + distance + " m)", 72, 95);
-
-            gc.setFill(Color.WHITE);
-            gc.setFont(Font.font("Monospaced", 9));
-            gc.fillText("Appuie sur R pour recommencer", 112, 111);
+        private Sparkle(int x, int y) {
+            this.x = x;
+            this.y = y;
         }
     }
 }

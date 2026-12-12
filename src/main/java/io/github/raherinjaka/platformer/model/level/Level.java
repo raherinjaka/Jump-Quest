@@ -1,5 +1,6 @@
 package io.github.raherinjaka.platformer.model.level;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -7,6 +8,9 @@ import java.util.Objects;
  * Aucune dépendance JavaFX.
  */
 public final class Level {
+
+    /** Case de la grille. */
+    public record Cell(int col, int row) { }
 
     private final LevelDescriptor descriptor;
     private final int tileSize;
@@ -16,9 +20,16 @@ public final class Level {
     private final int spawnCol;
     private final int spawnRow;
     private final int finishCol;
+    private final List<Cell> coinCells;
 
+    /** Niveau sans pièces. */
     public Level(LevelDescriptor descriptor, int tileSize, TileType[][] grid,
             int spawnCol, int spawnRow, int finishCol) {
+        this(descriptor, tileSize, grid, spawnCol, spawnRow, finishCol, List.of());
+    }
+
+    public Level(LevelDescriptor descriptor, int tileSize, TileType[][] grid,
+            int spawnCol, int spawnRow, int finishCol, List<Cell> coinCells) {
         this.descriptor = Objects.requireNonNull(descriptor, "descriptor requis");
         if (tileSize <= 0) {
             throw new IllegalArgumentException("tileSize invalide : " + tileSize);
@@ -45,6 +56,16 @@ public final class Level {
         this.spawnCol = spawnCol;
         this.spawnRow = spawnRow;
         this.finishCol = finishCol;
+        this.coinCells = List.copyOf(Objects.requireNonNull(coinCells, "coinCells requis"));
+        for (Cell cell : this.coinCells) {
+            if (!isInside(cell.col(), cell.row())) {
+                throw new IllegalArgumentException("Pièce hors grille : " + cell);
+            }
+        }
+    }
+
+    public List<Cell> getCoinCells() {
+        return coinCells;
     }
 
     public boolean isInside(int col, int row) {

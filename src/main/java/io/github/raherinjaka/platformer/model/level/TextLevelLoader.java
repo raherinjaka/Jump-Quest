@@ -13,13 +13,14 @@ import java.util.Objects;
  * Chargeur de niveaux au format texte grille (.txt).
  *
  * <p>Symboles reconnus : '.' vide, '#' solide, '=' plateforme traversable,
- * '^' pique, 'S' point de départ (unique), 'F' ligne d'arrivée.
+ * '^' pique, 'R' rocher, 'B' tonneau, 'C' pièce, 'S' point de départ (unique), 'F' ligne d'arrivée.
  * Les lignes commençant par ';' sont des commentaires.
  */
 public final class TextLevelLoader implements LevelLoader {
 
     public static final int DEFAULT_TILE_SIZE = 16;
     private static final char SPAWN_SYMBOL = 'S';
+    private static final char COIN_SYMBOL = 'C';
 
     private final int tileSize;
 
@@ -70,6 +71,7 @@ public final class TextLevelLoader implements LevelLoader {
         int spawnCol = -1;
         int spawnRow = -1;
         int finishCol = -1;
+        List<Level.Cell> coinCells = new ArrayList<>();
 
         for (int row = 0; row < height; row++) {
             String line = lines.get(row);
@@ -86,6 +88,9 @@ public final class TextLevelLoader implements LevelLoader {
                     }
                     spawnCol = col;
                     spawnRow = row;
+                    grid[row][col] = TileType.EMPTY;
+                } else if (c == COIN_SYMBOL) {
+                    coinCells.add(new Level.Cell(col, row));
                     grid[row][col] = TileType.EMPTY;
                 } else {
                     TileType tile = TileType.fromSymbol(c);
@@ -104,6 +109,6 @@ public final class TextLevelLoader implements LevelLoader {
             throw new IOException("Ligne d'arrivée 'F' manquante dans " + path);
         }
 
-        return new Level(descriptor, tileSize, grid, spawnCol, spawnRow, finishCol);
+        return new Level(descriptor, tileSize, grid, spawnCol, spawnRow, finishCol, coinCells);
     }
 }
