@@ -62,6 +62,31 @@ class PlayerTest {
     }
 
     @Test
+    void fiveArrowsThenTenCoinsForARefill() {
+        Player player = new Player(0, 0);
+        assertEquals(5, player.getArrowCount());
+
+        // Carquois non vide : les pièces ne comptent pas pour la recharge.
+        player.countCoinForRefill();
+        assertEquals(0, player.getRefillProgress());
+
+        for (int i = 0; i < 5; i++) {
+            assertTrue(player.tryShoot());
+            player.useArrow();
+            player.tickTimers(1.0);
+        }
+        assertFalse(player.tryShoot());
+
+        for (int i = 0; i < 9; i++) {
+            player.countCoinForRefill();
+        }
+        assertEquals(0, player.getArrowCount());
+        player.countCoinForRefill();
+        assertEquals(5, player.getArrowCount());
+        assertEquals(0, player.getRefillProgress());
+    }
+
+    @Test
     void invincibilityEnds() {
         World world = world();
         walkUntilLifeLost(world);

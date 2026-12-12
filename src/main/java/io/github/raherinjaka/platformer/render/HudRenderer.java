@@ -1,6 +1,7 @@
 package io.github.raherinjaka.platformer.render;
 
 import io.github.raherinjaka.platformer.GameConfig;
+import io.github.raherinjaka.platformer.model.Arrow;
 import io.github.raherinjaka.platformer.model.Player;
 import io.github.raherinjaka.platformer.model.World;
 import java.io.IOException;
@@ -26,8 +27,13 @@ public final class HudRenderer {
     private static final Color TEXT = Color.web("#ffffff");
     private static final Color SHADOW = Color.web("#0f172a");
     private static final Color BAR_FILL = Color.web("#fde047");
+    /** Ligne du carquois, sous les pièces. */
+    private static final int ARROW_ROW_Y = MARGIN + 18;
+    /** Zone de la flèche dans player.png. */
+    private static final int ARROW_SHEET_X = 83;
+    private static final int ARROW_SHEET_Y = 51;
 
-    private static final String CHARS = "0123456789x/m";
+    private static final String CHARS = "0123456789x/m+";
     /** Une ligne par rangée de pixels ; le bit de poids fort est à gauche. */
     private static final int[][] GLYPHS = {
         {0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110},
@@ -43,12 +49,14 @@ public final class HudRenderer {
         {0b00000, 0b00000, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001},
         {0b00001, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b10000},
         {0b00000, 0b00000, 0b11010, 0b10101, 0b10101, 0b10101, 0b10101},
+        {0b00000, 0b00100, 0b00100, 0b11111, 0b00100, 0b00100, 0b00000},
     };
 
     private final SpriteSheet coinSheet;
     private final SpriteSheet diamondSheet;
 
     private final SpriteSheet heartSheet;
+    private final SpriteSheet arrowSheet;
 
     private int lastCoins;
     private long bounceStart;
@@ -58,6 +66,7 @@ public final class HudRenderer {
         this.coinSheet = loadIcon("/sprites/coin.png");
         this.diamondSheet = loadIcon("/sprites/diamond.png");
         this.heartSheet = loadIcon("/sprites/heart.png");
+        this.arrowSheet = loadArrowSheet();
     }
 
     /** Dessine le HUD en coordonnées logiques (384 x 216). */
@@ -71,6 +80,7 @@ public final class HudRenderer {
         drawCounter(gc, diamondSheet, DIAMOND_X, MARGIN,
                 String.format("x%02d", world.getScore().getDiamonds()));
         drawLives(gc, world.getPlayer().getLives());
+        drawQuiver(gc, world.getPlayer());
         drawDistance(gc, world.getDistanceMeters(), world.getLevel().getTargetDistanceMeters());
     }
 
@@ -82,6 +92,29 @@ public final class HudRenderer {
         int x = (GameConfig.VIEW_WIDTH - Player.MAX_LIVES * GameConfig.TILE_SIZE) / 2;
         for (int i = 0; i < Player.MAX_LIVES; i++) {
             heartSheet.drawTile(gc, i < lives ? 0 : 1, 0, x + i * GameConfig.TILE_SIZE, MARGIN);
+        }
+    }
+
+    /** Flèches restantes ; carquois vide, affiche aussi la progression vers la recharge. */
+    private void drawQuiver(GraphicsContext gc, Player player) {
+        if (arrowSheet != null) {
+            arrowSheet.drawRegion(gc, ARROW_SHEET_X, ARROW_SHEET_Y, Arrow.WIDTH, Arrow.HEIGHT,
+                    MARGIN + 3, ARROW_ROW_Y + 1);
+        }
+        String text = String.format("x%02d", player.getArrowCount());
+        if (player.getArrowCount() == 0) {
+            text += String.format("  %d/%d", player.getRefillProgress(), Player.COINS_PER_REFILL);
+        }
+        drawText(gc, text, MARGIN + 19, ARROW_ROW_Y);
+    }
+
+    private static SpriteSheet loadArrowSheet() {
+        try {
+            return SpriteSheet.loadWithColorKey("/sprites/player.png",
+                    GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, 0xFF00FF);
+        } catch (IOException e) {
+            System.out.println("Info : icône de flèche indisponible.");
+            return null;
         }
     }
 
@@ -129,7 +162,7 @@ public final class HudRenderer {
     }
 
     /** Écrit avec une ombre d'un pixel pour rester lisible sur le ciel comme sur la terre. */
-    private void drawText(GraphicsContext gc, String text, int x, int y) {
+    void drawText(GraphicsContext gc, String text, int x, int y) {
         drawGlyphs(gc, text, x + 1, y + 1, SHADOW);
         drawGlyphs(gc, text, x, y, TEXT);
     }

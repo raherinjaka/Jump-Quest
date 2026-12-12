@@ -55,6 +55,7 @@ public final class WorldRenderer {
 
     private final TileRenderer tileRenderer = new TileRenderer();
     private final HudRenderer hudRenderer = new HudRenderer();
+    private final EnemyRenderer enemyRenderer = new EnemyRenderer(hudRenderer);
     private final SpriteSheet coinSheet = loadCoinSheet();
     /** Toutes les pièces tournent en phase, comme dans les jeux de plateforme classiques. */
     private final Animation coinSpin = new Animation(0.12, true,
@@ -75,6 +76,7 @@ public final class WorldRenderer {
         Objects.requireNonNull(world, "world requis");
         playerAnimator.update(world.getPlayer().getState(), dt);
         coinSpin.update(dt);
+        enemyRenderer.update(world, dt);
         timeSinceGameOver = world.isGameOver() ? timeSinceGameOver + dt : 0.0;
 
         sparkles.forEach(sparkle -> sparkle.age += dt);
@@ -89,6 +91,7 @@ public final class WorldRenderer {
     public void resetAnimations() {
         playerAnimator.reset();
         coinSpin.reset();
+        enemyRenderer.reset();
         sparkles.clear();
         timeSinceGameOver = 0.0;
     }
@@ -111,9 +114,11 @@ public final class WorldRenderer {
         tileRenderer.renderDecorations(gc, world.getLevel(), camX, camY,
                 camera.getViewWidth(), camera.getViewHeight());
         drawCoins(gc, world, camX, camY);
+        enemyRenderer.draw(gc, world, camX, camY, alpha);
         drawPlayer(gc, world.getPlayer(), camX, camY, alpha);
         drawArrows(gc, world, camX, camY, alpha);
         drawSparkles(gc, camX, camY);
+        enemyRenderer.drawDefeats(gc, camX, camY);
         hudRenderer.render(gc, world);
         drawEndMessage(gc, world);
 

@@ -11,6 +11,10 @@ public final class Player extends Entity {
     public static final int WIDTH = 12;
     public static final int HEIGHT = 16;
     public static final int MAX_LIVES = 3;
+    /** Flèches au départ, et nombre rendu à chaque recharge. */
+    public static final int ARROWS_PER_QUIVER = 5;
+    /** Pièces à ramasser, carquois vide, pour obtenir une recharge. */
+    public static final int COINS_PER_REFILL = 10;
 
     /** Protection après la perte d'une vie (secondes). */
     private static final double INVINCIBILITY_DURATION = 2.5;
@@ -42,6 +46,8 @@ public final class Player extends Entity {
     private double invincibilityLeft;
     private double hurtLeft;
     private int lives = MAX_LIVES;
+    private int arrowCount = ARROWS_PER_QUIVER;
+    private int refillProgress;
 
     private boolean onGround;
     private boolean facingRight = true;
@@ -100,17 +106,46 @@ public final class Player extends Entity {
     }
 
     /**
-     * Déclenche un tir si le délai entre deux flèches est écoulé.
+     * Déclenche un tir s'il reste une flèche et si le délai entre deux tirs est écoulé.
+     * La flèche n'est retirée que par {@link #useArrow()}.
      *
      * @return {@code true} si une flèche doit être créée
      */
     public boolean tryShoot() {
-        if (!alive || shootCooldownTime > 0.0) {
+        if (!alive || arrowCount == 0 || shootCooldownTime > 0.0) {
             return false;
         }
         shootCooldownTime = SHOOT_COOLDOWN;
         shootPoseTime = SHOOT_POSE_DURATION;
         return true;
+    }
+
+    /** Retire la flèche qui vient réellement de partir. */
+    public void useArrow() {
+        if (arrowCount > 0) {
+            arrowCount--;
+        }
+    }
+
+    /** Fait progresser la recharge : seules les pièces ramassées carquois vide comptent. */
+    public void countCoinForRefill() {
+        if (arrowCount > 0) {
+            return;
+        }
+        refillProgress++;
+        if (refillProgress >= COINS_PER_REFILL) {
+            arrowCount = ARROWS_PER_QUIVER;
+            refillProgress = 0;
+        }
+    }
+
+    public int getArrowCount() {
+        return arrowCount;
+    }
+
+    /** Pièces déjà réunies pour la prochaine recharge. */
+    public int getRefillProgress() {
+        return refillProgress;
     }
 
     public boolean isShooting() {
@@ -141,6 +176,14 @@ public final class Player extends Entity {
         invincibilityLeft = INVINCIBILITY_DURATION;
         hurtLeft = HURT_DURATION;
         return true;
+    }
+
+    /** Rebond après avoir sauté sur un ennemi. */
+    public void bounce(double velocity) {
+        validateFinite(velocity, "velocity");
+        this.vy = velocity;
+        this.onGround = false;
+        this.coyoteTimeLeft = 0.0;
     }
 
     public int getLives() {

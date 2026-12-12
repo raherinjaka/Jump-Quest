@@ -1,5 +1,6 @@
 package io.github.raherinjaka.platformer.model.level;
 
+import io.github.raherinjaka.platformer.model.enemy.EnemyType;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -13,7 +14,7 @@ import java.util.Objects;
  * Chargeur de niveaux au format texte grille (.txt).
  *
  * <p>Symboles reconnus : '.' vide, '#' solide, '=' plateforme traversable,
- * '^' pique, 'R' rocher, 'B' tonneau, 'C' pièce, 'S' point de départ (unique), 'F' ligne d'arrivée.
+ * '^' pique, 'R' rocher, 'B' tonneau, 'C' pièce, 'G' gobelin, 'S' point de départ (unique), 'F' ligne d'arrivée.
  * Les lignes commençant par ';' sont des commentaires.
  */
 public final class TextLevelLoader implements LevelLoader {
@@ -72,6 +73,7 @@ public final class TextLevelLoader implements LevelLoader {
         int spawnRow = -1;
         int finishCol = -1;
         List<Level.Cell> coinCells = new ArrayList<>();
+        List<Level.EnemySpawn> enemySpawns = new ArrayList<>();
 
         for (int row = 0; row < height; row++) {
             String line = lines.get(row);
@@ -92,6 +94,9 @@ public final class TextLevelLoader implements LevelLoader {
                 } else if (c == COIN_SYMBOL) {
                     coinCells.add(new Level.Cell(col, row));
                     grid[row][col] = TileType.EMPTY;
+                } else if (enemyFor(c) != null) {
+                    enemySpawns.add(new Level.EnemySpawn(enemyFor(c), col, row));
+                    grid[row][col] = TileType.EMPTY;
                 } else {
                     TileType tile = TileType.fromSymbol(c);
                     grid[row][col] = tile;
@@ -109,6 +114,23 @@ public final class TextLevelLoader implements LevelLoader {
             throw new IOException("Ligne d'arrivée 'F' manquante dans " + path);
         }
 
-        return new Level(descriptor, tileSize, grid, spawnCol, spawnRow, finishCol, coinCells);
+        for (Level.EnemySpawn spawn : enemySpawns) {
+            if (spawn.row() + 1 >= height || !grid[spawn.row() + 1][spawn.col()].isSolid()) {
+                throw new IOException("Ennemi sans sol à la ligne " + (spawn.row() + 1)
+                        + ", colonne " + (spawn.col() + 1) + " dans " + path);
+            }
+        }
+
+        return new Level(descriptor, tileSize, grid, spawnCol, spawnRow, finishCol,
+                coinCells, enemySpawns);
+    }
+
+    private static EnemyType enemyFor(char symbol) {
+        for (EnemyType type : EnemyType.values()) {
+            if (type.symbol() == symbol) {
+                return type;
+            }
+        }
+        return null;
     }
 }

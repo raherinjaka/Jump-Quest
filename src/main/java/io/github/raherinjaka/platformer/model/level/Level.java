@@ -1,5 +1,6 @@
 package io.github.raherinjaka.platformer.model.level;
 
+import io.github.raherinjaka.platformer.model.enemy.EnemyType;
 import java.util.List;
 import java.util.Objects;
 
@@ -12,6 +13,9 @@ public final class Level {
     /** Case de la grille. */
     public record Cell(int col, int row) { }
 
+    /** Ennemi à créer sur une case. */
+    public record EnemySpawn(EnemyType type, int col, int row) { }
+
     private final LevelDescriptor descriptor;
     private final int tileSize;
     private final int widthTiles;
@@ -21,6 +25,7 @@ public final class Level {
     private final int spawnRow;
     private final int finishCol;
     private final List<Cell> coinCells;
+    private final List<EnemySpawn> enemySpawns;
 
     /** Niveau sans pièces. */
     public Level(LevelDescriptor descriptor, int tileSize, TileType[][] grid,
@@ -30,6 +35,12 @@ public final class Level {
 
     public Level(LevelDescriptor descriptor, int tileSize, TileType[][] grid,
             int spawnCol, int spawnRow, int finishCol, List<Cell> coinCells) {
+        this(descriptor, tileSize, grid, spawnCol, spawnRow, finishCol, coinCells, List.of());
+    }
+
+    public Level(LevelDescriptor descriptor, int tileSize, TileType[][] grid,
+            int spawnCol, int spawnRow, int finishCol, List<Cell> coinCells,
+            List<EnemySpawn> enemySpawns) {
         this.descriptor = Objects.requireNonNull(descriptor, "descriptor requis");
         if (tileSize <= 0) {
             throw new IllegalArgumentException("tileSize invalide : " + tileSize);
@@ -57,11 +68,21 @@ public final class Level {
         this.spawnRow = spawnRow;
         this.finishCol = finishCol;
         this.coinCells = List.copyOf(Objects.requireNonNull(coinCells, "coinCells requis"));
+        this.enemySpawns = List.copyOf(Objects.requireNonNull(enemySpawns, "enemySpawns requis"));
+        for (EnemySpawn spawn : this.enemySpawns) {
+            if (!isInside(spawn.col(), spawn.row())) {
+                throw new IllegalArgumentException("Ennemi hors grille : " + spawn);
+            }
+        }
         for (Cell cell : this.coinCells) {
             if (!isInside(cell.col(), cell.row())) {
                 throw new IllegalArgumentException("Pièce hors grille : " + cell);
             }
         }
+    }
+
+    public List<EnemySpawn> getEnemySpawns() {
+        return enemySpawns;
     }
 
     public List<Cell> getCoinCells() {

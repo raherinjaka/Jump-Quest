@@ -1,5 +1,6 @@
 package io.github.raherinjaka.platformer.model;
 
+import io.github.raherinjaka.platformer.model.enemy.Enemy;
 import io.github.raherinjaka.platformer.model.level.Level;
 import io.github.raherinjaka.platformer.physics.AABB;
 import io.github.raherinjaka.platformer.physics.PhysicsConfig;
@@ -13,13 +14,20 @@ import java.util.Optional;
 /**
  * Conteneur logique de la partie en cours (aucune dépendance JavaFX).
  *
- * <p>Coordonne le niveau, le joueur, la physique, les pièces et les vies ; accueillera les ennemis.
+ * <p>Coordonne le niveau, le joueur, la physique, les pièces, les vies et les ennemis.
  */
 public final class World {
 
     /** Hauteur de la flèche par rapport au haut du joueur (aligne la pointe sur l'arc). */
     private static final int ARROW_OFFSET_Y = 6;
 
+    /** Au-delà de cette distance, un ennemi attend le joueur sans bouger. */
+    private static final double ACTIVATION_DISTANCE = 400.0;
+    /** Enfoncement maximal des pieds pour qu'un contact compte comme un saut sur la tête. */
+    private static final double STOMP_TOLERANCE = 6.0;
+    private static final double STOMP_BOUNCE_VELOCITY = -180.0;
+
+    private final List<Enemy> enemies = new ArrayList<>();
     private final List<Arrow> arrows = new ArrayList<>();
     private final List<Coin> coins = new ArrayList<>();
     private final List<GameEvent> events = new ArrayList<>();
@@ -52,6 +60,12 @@ public final class World {
         for (Level.Cell cell : level.getCoinCells()) {
             coins.add(new Coin(cell.col() * (double) tile, cell.row() * (double) tile, tile));
         }
+        this.enemies.clear();
+        for (Level.EnemySpawn spawn : level.getEnemySpawns()) {
+            double x = spawn.col() * (double) tile + (tile - spawn.type().width()) / 2.0;
+            double y = (spawn.row() + 1) * (double) tile - spawn.type().height();
+            enemies.add(new Enemy(spawn.type(), x, y));
+        }
     }
 
     /** Avance la simulation d'un pas fixe {@code dt}. */
@@ -60,6 +74,7 @@ public final class World {
         events.clear();
         if (outcome != null) {
             player.capturePreviousPosition();
+            enemies.forEach(Enemy::capturePreviousPosition);
             arrows.clear();
             return;
         }
@@ -79,6 +94,15 @@ public final class World {
         boolean fell = step == PhysicsEngine.StepOutcome.FELL_OUT;
         boolean hurt = step == PhysicsEngine.StepOutcome.HAZARD && !player.isInvincible();
         if (fell || hurt) {
+            handleLifeLost();
+            return;
+        }
+
+        updateEnemies(dt);
+        hitEnemiesWithArrows();
+        boolean touched = resolveEnemyContacts();
+        enemies.removeIf(enemy -> !enemy.isAlive());
+        if (touched) {
             handleLifeLost();
             return;
         }
@@ -103,11 +127,86 @@ public final class World {
         }
     }
 
+    private void updateEnemies(double dt) {
+        for (Enemy enemy : enemies) {
+            if (Math.abs(enemy.getX() - player.getX()) < ACTIVATION_DISTANCE) {
+                enemy.update(level, dt);
+            } else {
+                enemy.capturePreviousPosition();
+            }
+        }
+    }
+
+    private void hitEnemiesWithArrows() {
+        for (Arrow arrow : arrows) {
+            for (Enemy enemy : enemies) {
+                if (enemy.isAlive() && boxOf(arrow).intersects(boxOf(enemy))) {
+                    damage(enemy);
+                    arrow.setAlive(false);
+                    break;
+                }
+            }
+        }
+        arrows.removeIf(arrow -> !arrow.isAlive());
+    }
+
+    /**
+     * Saut sur la tête : l'ennemi prend un coup et le joueur rebondit. Tout autre contact blesse,
+     * sauf pendant l'invincibilité.
+     *
+     * @return {@code true} si le joueur doit perdre une vie
+     */
+    private boolean resolveEnemyContacts() {
+        AABB body = boxOf(player);
+        double previousY = player.interpolatedY(0.0);
+        boolean falling = player.getY() > previousY;
+        double previousBottom = previousY + player.getHeight();
+
+        boolean stomped = false;
+        boolean touched = false;
+        for (Enemy enemy : enemies) {
+            if (!enemy.isAlive() || !body.intersects(boxOf(enemy))) {
+                continue;
+            }
+            if (falling && previousBottom <= enemy.getY() + STOMP_TOLERANCE) {
+                damage(enemy);
+                stomped = true;
+            } else {
+                touched = true;
+            }
+        }
+        if (stomped) {
+            player.bounce(STOMP_BOUNCE_VELOCITY);
+            player.refreshState();
+            return false;
+        }
+        return touched && !player.isInvincible();
+    }
+
+    private void damage(Enemy enemy) {
+        if (enemy.damage(1)) {
+            int diamonds = enemy.getType().diamonds();
+            score.enemyDefeated(diamonds);
+            events.add(new GameEvent(GameEvent.Type.ENEMY_KILLED,
+                    enemy.getCenterX(), enemy.getY() + enemy.getHeight(), diamonds));
+        }
+    }
+
+    private static AABB boxOf(Entity entity) {
+        return new AABB(entity.getX(), entity.getY(), entity.getWidth(), entity.getHeight());
+    }
+
+    /** Ennemis encore en vie (liste en lecture seule). */
+    public List<Enemy> getEnemies() {
+        return Collections.unmodifiableList(enemies);
+    }
+
     private void collectCoins() {
-        AABB body = new AABB(player.getX(), player.getY(), player.getWidth(), player.getHeight());
+        AABB body = boxOf(player);
         for (Coin coin : coins) {
             if (coin.tryCollect(body)) {
                 score.coinCollected();
+                player.countCoinForRefill();
                 emit(GameEvent.Type.COIN_COLLECTED, coin.getX(), coin.getY());
             }
         }
@@ -132,6 +231,7 @@ public final class World {
         // Collé à un mur : on joue la pose mais aucune flèche n'apparaît dans le bloc.
         if (!arrow.isBlocked(level)) {
             arrows.add(arrow);
+            player.useArrow();
         }
     }
 
