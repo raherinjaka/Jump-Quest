@@ -6,9 +6,11 @@ package io.github.raherinjaka.platformer.model.level;
 public enum TileType {
     EMPTY('.', false, false, false, false),
     SOLID('#', true, false, false, false),
-    PLATFORM('=', false, true, false, false),
+    PLATFORM('=', true, false, false, false),
     HAZARD('^', false, false, true, false),
-    FINISH('F', false, false, false, true);
+    FINISH('F', false, false, false, true),
+    ROCK('R', true, false, false, false),
+    BARREL('B', true, false, false, false);
 
     private final char symbol;
     private final boolean solid;

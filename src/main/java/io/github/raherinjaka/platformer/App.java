@@ -81,7 +81,9 @@ public final class App extends Application {
         boolean moveRight = input.isDown(KeyCode.RIGHT);
         boolean jumpPressed = input.isJustPressed(KeyCode.SPACE);
 
-        world.update(dt, moveLeft, moveRight, jumpPressed);
+        boolean shootPressed = input.isJustPressed(KeyCode.X);
+
+        world.update(dt, moveLeft, moveRight, jumpPressed, shootPressed);
         renderer.updateAnimations(world, dt);
 
         if (Math.abs(player.getX() - prevX) > 48.0) {

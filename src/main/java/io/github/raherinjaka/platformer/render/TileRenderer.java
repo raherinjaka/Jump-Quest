@@ -51,7 +51,8 @@ public final class TileRenderer {
 
     public void render(GraphicsContext gc, Level level, int camX, int camY, int viewWidth, int viewHeight) {
         int tile = level.getTileSize();
-        int startCol = Math.max(0, camX / tile);
+        // Une colonne de marge : le rocher déborde de sa case.
+        int startCol = Math.max(0, camX / tile - 1);
         int endCol = Math.min(level.getWidthTiles() - 1, (camX + viewWidth) / tile);
         int startRow = Math.max(0, camY / tile);
         int endRow = Math.min(level.getHeightTiles() - 1, (camY + viewHeight) / tile);
@@ -104,14 +105,8 @@ public final class TileRenderer {
         if (col % 17 == 6) {
             return PROP_TREE;
         }
-        if (col % 13 == 9) {
-            return PROP_ROCK;
-        }
         if (col % 19 == 14) {
             return PROP_SACK;
-        }
-        if (col % 23 == 19) {
-            return PROP_BARREL;
         }
         return null;
     }
@@ -119,7 +114,7 @@ public final class TileRenderer {
     private boolean isFlatGrassSurface(Level level, int col, int row, int spanCols) {
         for (int offset = 0; offset < spanCols; offset++) {
             int c = col + offset;
-            if (!level.getTile(c, row).isSolid()
+            if (level.getTile(c, row) != TileType.SOLID
                     || level.getTile(c, row - 1) != TileType.EMPTY
                     || level.getTile(c, row - 2) != TileType.EMPTY) {
                 return false;
@@ -135,16 +130,31 @@ public final class TileRenderer {
             case PLATFORM -> drawPlatformTile(gc, x, y, tile);
             case HAZARD -> drawHazardTile(gc, x, y, tile);
             case FINISH -> drawFinishTile(gc, x, y, tile);
+            case ROCK -> drawSolidProp(gc, PROP_ROCK, x, y, tile);
+            case BARREL -> drawSolidProp(gc, PROP_BARREL, x, y, tile);
             case EMPTY -> { }
         }
     }
 
+    /** Décor solide : centré sur sa case, posé sur le bas de celle-ci. */
+    private void drawSolidProp(GraphicsContext gc, PropSprite prop, int x, int y, int tile) {
+        if (testSheet == null) {
+            gc.setFill(PLATFORM_EDGE);
+            gc.fillRect(x, y, tile, tile);
+            return;
+        }
+        int dx = x - (prop.sw() - tile) / 2;
+        int dy = y + tile - prop.sh();
+        testSheet.drawRegion(gc, prop.sx(), prop.sy(), prop.sw(), prop.sh(), dx, dy);
+    }
+
     private void drawSolidTile(GraphicsContext gc, Level level, int col, int row, int x, int y, int tile) {
-        boolean exposedTop = !level.getTile(col, row - 1).isSolid();
+        // Seul le sol compte : un rocher posé dessus ne doit pas effacer l'herbe.
+        boolean exposedTop = level.getTile(col, row - 1) != TileType.SOLID;
         if (testSheet != null) {
             if (exposedTop) {
-                boolean leftEmpty = !level.getTile(col - 1, row).isSolid();
-                boolean rightEmpty = !level.getTile(col + 1, row).isSolid();
+                boolean leftEmpty = level.getTile(col - 1, row) != TileType.SOLID;
+                boolean rightEmpty = level.getTile(col + 1, row) != TileType.SOLID;
                 int sheetCol = leftEmpty ? 0 : (rightEmpty ? 2 : 1);
                 testSheet.drawTile(gc, sheetCol, 0, x, y);
             } else {

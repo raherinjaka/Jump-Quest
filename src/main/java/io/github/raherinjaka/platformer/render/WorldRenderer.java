@@ -2,10 +2,12 @@ package io.github.raherinjaka.platformer.render;
 
 import io.github.raherinjaka.platformer.GameConfig;
 import io.github.raherinjaka.platformer.engine.Camera;
+import io.github.raherinjaka.platformer.model.Arrow;
 import io.github.raherinjaka.platformer.model.Player;
 import io.github.raherinjaka.platformer.model.PlayerState;
 import io.github.raherinjaka.platformer.model.World;
 import java.io.IOException;
+import java.util.Map;
 import java.util.Objects;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
@@ -19,6 +21,19 @@ public final class WorldRenderer {
 
     private static final String PLAYER_SPRITES_PATH = "/sprites/player.png";
     private static final int PLAYER_COLOR_KEY_MAGENTA = 0xFF00FF;
+
+    /** Zone de la flèche seule dans player.png (case colonne 5, ligne 3). */
+    private static final int ARROW_SHEET_X = 83;
+    private static final int ARROW_SHEET_Y = 51;
+
+    private static final Animation.Frame SHOOT_STANDING = new Animation.Frame(0, 1);
+    private static final Animation.Frame SHOOT_AIRBORNE = new Animation.Frame(5, 2);
+    /** Frame de course vers frame de tir ayant les mêmes jambes : la foulée ne saute pas. */
+    private static final Map<Animation.Frame, Animation.Frame> SHOOT_RUNNING = Map.of(
+            new Animation.Frame(2, 0), new Animation.Frame(0, 2),
+            new Animation.Frame(3, 0), new Animation.Frame(1, 2),
+            new Animation.Frame(4, 0), new Animation.Frame(2, 2),
+            new Animation.Frame(1, 0), new Animation.Frame(5, 1));
 
     private static final Color SKY_TOP = Color.web("#5c94fc");
     private static final Color SKY_HORIZON = Color.web("#8ab4ff");
@@ -62,6 +77,7 @@ public final class WorldRenderer {
         tileRenderer.renderDecorations(gc, world.getLevel(), camX, camY,
                 camera.getViewWidth(), camera.getViewHeight());
         drawPlayer(gc, world.getPlayer(), camX, camY, alpha);
+        drawArrows(gc, world, camX, camY, alpha);
         drawOverlayInfo(gc, world);
 
         gc.restore();
@@ -121,7 +137,7 @@ public final class WorldRenderer {
         int py = (int) Math.round(player.interpolatedY(alpha)) - camY;
 
         if (playerSheet != null) {
-            Animation.Frame frame = playerAnimator.currentFrame();
+            Animation.Frame frame = playerFrame(player);
             int spriteX = px - (playerSheet.getTileWidth() - player.getWidth()) / 2;
             int spriteY = py - (playerSheet.getTileHeight() - player.getHeight());
             boolean flipX = !player.isFacingRight();
@@ -140,6 +156,33 @@ public final class WorldRenderer {
         gc.setFill(Color.WHITE);
         int eyeX = player.isFacingRight() ? px + w - 4 : px + 2;
         gc.fillRect(eyeX, py + 4, 2, 3);
+    }
+
+    /** Frame à afficher : l'animation de déplacement, ou sa variante arc tendu pendant un tir. */
+    private Animation.Frame playerFrame(Player player) {
+        Animation.Frame movement = playerAnimator.currentFrame();
+        if (!player.isShooting()) {
+            return movement;
+        }
+        return switch (player.getState()) {
+            case JUMP, FALL -> SHOOT_AIRBORNE;
+            case RUN -> SHOOT_RUNNING.getOrDefault(movement, SHOOT_STANDING);
+            default -> SHOOT_STANDING;
+        };
+    }
+
+    private void drawArrows(GraphicsContext gc, World world, int camX, int camY, double alpha) {
+        for (Arrow arrow : world.getArrows()) {
+            int ax = (int) Math.round(arrow.interpolatedX(alpha)) - camX;
+            int ay = (int) Math.round(arrow.interpolatedY(alpha)) - camY;
+            if (playerSheet != null) {
+                playerSheet.drawRegion(gc, ARROW_SHEET_X, ARROW_SHEET_Y, Arrow.WIDTH, Arrow.HEIGHT,
+                        ax, ay, !arrow.isFacingRight());
+            } else {
+                gc.setFill(Color.web("#1f2937"));
+                gc.fillRect(ax, ay + 2, Arrow.WIDTH, 1);
+            }
+        }
     }
 
     private void drawOverlayInfo(GraphicsContext gc, World world) {

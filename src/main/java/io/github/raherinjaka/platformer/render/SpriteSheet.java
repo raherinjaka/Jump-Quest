@@ -75,6 +75,16 @@ public final class SpriteSheet {
         gc.drawImage(image, sx, sy, sw, sh, dx, dy, sw, sh);
     }
 
+    /** Comme {@link #drawRegion}, avec retournement horizontal optionnel. */
+    public void drawRegion(GraphicsContext gc, double sx, double sy, double sw, double sh,
+            double dx, double dy, boolean flipX) {
+        if (flipX) {
+            gc.drawImage(image, sx, sy, sw, sh, dx + sw, dy, -sw, sh);
+        } else {
+            drawRegion(gc, sx, sy, sw, sh, dx, dy);
+        }
+    }
+
     public int getTileWidth() {
         return tileWidth;
     }
