@@ -289,11 +289,11 @@ class EnemyTest {
     @Test
     void goblinOnlyStartsAnAttackInsideItsPerimeter() {
         Enemy goblin = goblinAt(20, false);
-        assertTrue(goblin.canAttack(playerBeside(goblin, 31.0)));
-        assertFalse(goblin.canAttack(playerBeside(goblin, 40.0)));
+        assertTrue(goblin.canAttack(playerBeside(goblin, 7.0)));
+        assertFalse(goblin.canAttack(playerBeside(goblin, 9.0)));
 
         // Joueur en plein saut, bien au-dessus de la tête : pas de déclenchement.
-        Player above = playerBeside(goblin, 10.0);
+        Player above = playerBeside(goblin, 4.0);
         above.setY(goblin.getY() - 40.0);
         assertFalse(goblin.canAttack(above));
     }
