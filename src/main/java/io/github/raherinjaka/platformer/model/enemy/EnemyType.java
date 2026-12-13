@@ -13,7 +13,17 @@ public enum EnemyType {
      * frappe le joueur à moins de 2 tuiles. Vaincu d'un saut ou d'une flèche.
      */
     GOBLIN('G', 12, 14, 30.0, 1, 1, new WalkerBehavior(true),
-    		new Attack(8.0, 8.0, 0.20, 0.40, 0.90));
+    		new Attack(8.0, 8.0, 0.20, 0.40, 0.90)),
+
+    /**
+     * Ennemi B : papillon qui plane en allers-retours ondulés autour de sa case. Deux coups
+     * (saut dessus ou flèche) pour l'abattre. Quand le joueur est à moins de 10 px sur le côté
+     * et à sa hauteur, il s'arrête, se tourne vers lui et lance son trait (ligne 2 de la
+     * planche, 8 frames) ; le coup part sur la 5e frame et retire 1 vie si le joueur est encore
+     * à portée.
+     */
+    BUTTERFLY('P', 18, 12, 28.0, 2, 2, new FlyerOrToughBehavior(),
+            new Attack(10.0, 10.0, 0.28, 0.56, 1.00));
 
     /**
      * Attaque au corps à corps. Les durées sont en secondes, les distances en pixels.

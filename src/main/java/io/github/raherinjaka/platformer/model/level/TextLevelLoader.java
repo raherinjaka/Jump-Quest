@@ -115,6 +115,9 @@ public final class TextLevelLoader implements LevelLoader {
         }
 
         for (Level.EnemySpawn spawn : enemySpawns) {
+            if (!spawn.type().behavior().needsGround()) {
+                continue; // un volant n'a pas besoin de sol
+            }
             if (spawn.row() + 1 >= height || !grid[spawn.row() + 1][spawn.col()].isSolid()) {
                 throw new IOException("Ennemi sans sol à la ligne " + (spawn.row() + 1)
                         + ", colonne " + (spawn.col() + 1) + " dans " + path);

@@ -103,10 +103,14 @@ class EnemyTest {
         assertEquals(1, world.getScore().getDiamonds());
     }
 
+    private static long countSpawns(Level level, EnemyType type) {
+        return level.getEnemySpawns().stream().filter(spawn -> spawn.type() == type).count();
+    }
+
     @Test
     void defaultLevelHasEightGoblins() throws IOException {
         Level level = new TextLevelLoader(16).load(LevelRegistry.defaultLevel());
-        assertEquals(8, level.getEnemySpawns().size());
+        assertEquals(8, countSpawns(level, EnemyType.GOBLIN));
     }
 
     // ----- Saut des obstacles -----
@@ -252,6 +256,9 @@ class EnemyTest {
         Level level = new TextLevelLoader(16).load(LevelRegistry.defaultLevel());
         int tile = level.getTileSize();
         for (Level.EnemySpawn spawn : level.getEnemySpawns()) {
+            if (spawn.type() != EnemyType.GOBLIN) {
+                continue;
+            }
             Enemy goblin = new Enemy(spawn.type(), spawn.col() * tile + (tile - spawn.type().width()) / 2.0,
                     (spawn.row() + 1) * tile - spawn.type().height());
             double groundY = goblin.getY();

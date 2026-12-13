@@ -23,7 +23,12 @@ public final class Enemy extends Entity {
     /** Marge sur les bornes de la zone de coup, contre les erreurs d'arrondi des doubles. */
     private static final double EDGE_TOLERANCE = 1e-6;
 
+    /** Durée pendant laquelle un ennemi qui survit à un coup ne peut plus être touché (secondes). */
+    private static final double HIT_RECOVERY = 0.4;
+
     private final EnemyType type;
+    private final double originX;
+    private final double originY;
     private int health;
     private Action action = Action.WALK;
     /** Secondes écoulées depuis le début de l'action en cours. */
@@ -31,10 +36,17 @@ public final class Enemy extends Entity {
     private double cooldownLeft;
     private boolean hitDone;
     private double jumpStartX;
+    /** Secondes de simulation depuis l'apparition : horloge du battement d'ailes et du clignotement. */
+    private double age;
+    /** Comme {@code age} mais arrêtée pendant une attaque : l'ondulation du vol reprend là où elle était. */
+    private double flightTime;
+    private double recoveryLeft;
 
     public Enemy(EnemyType type, double x, double y) {
         super(x, y, Objects.requireNonNull(type, "type requis").width(), type.height());
         this.type = type;
+        this.originX = x;
+        this.originY = y;
         this.health = type.health();
         // Part vers la gauche, à la rencontre du joueur.
         this.vx = -type.speed();
@@ -44,6 +56,11 @@ public final class Enemy extends Entity {
     public void update(Level level, double dt) {
         capturePreviousPosition();
         cooldownLeft = Math.max(0.0, cooldownLeft - dt);
+        recoveryLeft = Math.max(0.0, recoveryLeft - dt);
+        age += dt;
+        if (action != Action.ATTACK) {
+            flightTime += dt;
+        }
         actionTime += dt;
         if (action == Action.ATTACK) {
             type.attack().ifPresent(attack -> {
@@ -58,7 +75,8 @@ public final class Enemy extends Entity {
     }
 
     /**
-     * Retire des points de vie.
+     * Retire des points de vie. Sans effet pendant la courte pause qui suit un coup encaissé
+     * (voir {@link #canBeHit()}) : un même saut ou une même flèche ne compte qu'une fois.
      *
      * @return {@code true} si ce coup élimine l'ennemi
      */
@@ -66,24 +84,51 @@ public final class Enemy extends Entity {
         if (amount <= 0) {
             throw new IllegalArgumentException("Dégâts invalides : " + amount);
         }
-        if (!alive) {
+        if (!canBeHit()) {
             return false;
         }
         health -= amount;
         alive = health > 0;
+        if (alive) {
+            recoveryLeft = HIT_RECOVERY;
+            interruptAttack();
+        }
         return !alive;
+    }
+
+    /** Un coup encaissé coupe l'attaque en cours : la pause avant la suivante démarre. */
+    private void interruptAttack() {
+        if (action == Action.ATTACK) {
+            cooldownLeft = type.attack().map(EnemyType.Attack::cooldown).orElse(0.0);
+            switchTo(Action.WALK);
+        }
+    }
+
+    /** Vrai si l'ennemi est en vie et peut encaisser un coup (pas en pause après un coup). */
+    public boolean canBeHit() {
+        return alive && recoveryLeft <= 0.0;
+    }
+
+    /**
+     * Vrai pendant la pause qui suit un coup encaissé. L'ennemi est alors inoffensif et
+     * intouchable, ce qui laisse au joueur qui a rebondi dessus le temps de s'en éloigner.
+     */
+    public boolean isRecovering() {
+        return alive && recoveryLeft > 0.0;
     }
 
     // ----- Attaque -----
 
     /**
-     * Vrai si l'ennemi peut commencer une attaque contre {@code target} : au sol, sans pause
-     * en cours, cible à moins de {@code triggerRange} pixels sur le côté et à sa hauteur.
+     * Vrai si l'ennemi peut commencer une attaque contre {@code target} : en marche ou en vol
+     * (pas en saut), sans pause ni coup encaissé récemment, cible à moins de
+     * {@code triggerRange} pixels sur le côté et à sa hauteur.
      */
     public boolean canAttack(Entity target) {
         Objects.requireNonNull(target, "target requis");
         EnemyType.Attack attack = type.attack().orElse(null);
-        if (attack == null || !alive || action != Action.WALK || cooldownLeft > 0.0) {
+        if (attack == null || !alive || action != Action.WALK || cooldownLeft > 0.0
+                || recoveryLeft > 0.0) {
             return false;
         }
         double gap = Math.max(0.0, Math.max(target.getX() - (x + width),
@@ -173,6 +218,26 @@ public final class Enemy extends Entity {
 
     public EnemyType getType() {
         return type;
+    }
+
+    /** Position X d'apparition : centre de la patrouille d'un volant. */
+    public double getOriginX() {
+        return originX;
+    }
+
+    /** Position Y d'apparition : hauteur moyenne du vol. */
+    public double getOriginY() {
+        return originY;
+    }
+
+    /** Secondes de simulation écoulées depuis l'apparition. */
+    public double getAge() {
+        return age;
+    }
+
+    /** Temps de vol : {@link #getAge()} sans les attaques, pour une ondulation sans à-coup. */
+    public double getFlightTime() {
+        return flightTime;
     }
 
     public Action getAction() {

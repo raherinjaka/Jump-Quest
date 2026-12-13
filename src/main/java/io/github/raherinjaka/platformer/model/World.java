@@ -63,9 +63,17 @@ public final class World {
         this.enemies.clear();
         for (Level.EnemySpawn spawn : level.getEnemySpawns()) {
             double x = spawn.col() * (double) tile + (tile - spawn.type().width()) / 2.0;
-            double y = (spawn.row() + 1) * (double) tile - spawn.type().height();
-            enemies.add(new Enemy(spawn.type(), x, y));
+            enemies.add(new Enemy(spawn.type(), x, spawnY(spawn, tile)));
         }
+    }
+
+    /** Un marcheur pose ses pieds sur le bas de sa case ; un volant se centre dans sa case. */
+    private static double spawnY(Level.EnemySpawn spawn, int tile) {
+        int height = spawn.type().height();
+        if (spawn.type().behavior().needsGround()) {
+            return (spawn.row() + 1) * (double) tile - height;
+        }
+        return spawn.row() * (double) tile + (tile - height) / 2.0;
     }
 
     /** Avance la simulation d'un pas fixe {@code dt}. */
@@ -141,7 +149,8 @@ public final class World {
     private void hitEnemiesWithArrows() {
         for (Arrow arrow : arrows) {
             for (Enemy enemy : enemies) {
-                if (enemy.isAlive() && boxOf(arrow).intersects(boxOf(enemy))) {
+                // Un ennemi en pause après un coup laisse passer la flèche.
+                if (enemy.canBeHit() && boxOf(arrow).intersects(boxOf(enemy))) {
                     damage(enemy);
                     arrow.setAlive(false);
                     break;
@@ -153,7 +162,8 @@ public final class World {
 
     /**
      * Saut sur la tête : l'ennemi prend un coup et le joueur rebondit. Tout autre contact blesse,
-     * sauf pendant l'invincibilité.
+     * sauf pendant l'invincibilité. Un ennemi qui vient d'encaisser un coup et survit est ignoré
+     * quelques instants : le joueur qui rebondit le chevauche encore, ce n'est pas un contact.
      *
      * @return {@code true} si le joueur doit perdre une vie
      */
@@ -166,7 +176,7 @@ public final class World {
         boolean stomped = false;
         boolean touched = false;
         for (Enemy enemy : enemies) {
-            if (!enemy.isAlive() || !body.intersects(boxOf(enemy))) {
+            if (!enemy.canBeHit() || !body.intersects(boxOf(enemy))) {
                 continue;
             }
             if (falling && previousBottom <= enemy.getY() + STOMP_TOLERANCE) {
@@ -206,11 +216,16 @@ public final class World {
     }
 
     private void damage(Enemy enemy) {
+        if (!enemy.canBeHit()) {
+            return;
+        }
         if (enemy.damage(1)) {
             int diamonds = enemy.getType().diamonds();
             score.enemyDefeated(diamonds);
             events.add(new GameEvent(GameEvent.Type.ENEMY_KILLED,
                     enemy.getCenterX(), enemy.getY() + enemy.getHeight(), diamonds));
+        } else {
+            emit(GameEvent.Type.ENEMY_HIT, enemy.getCenterX(), enemy.getY() + enemy.getHeight());
         }
     }
 
