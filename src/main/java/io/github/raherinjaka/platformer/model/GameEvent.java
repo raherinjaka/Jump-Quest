@@ -18,6 +18,8 @@ public record GameEvent(Type type, double x, double y, int value) {
         LIFE_LOST,
         GAME_OVER,
         /** {@code x, y} : milieu des pieds de l'ennemi ; {@code value} : diamants gagnés. */
-        ENEMY_KILLED
+        ENEMY_KILLED,
+        /** {@code x, y} : milieu des pieds de l'ennemi à l'instant du coup (touche ou non). */
+        ENEMY_ATTACK
     }
 }

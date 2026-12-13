@@ -17,8 +17,11 @@ import javafx.scene.paint.Color;
 /** Dessine les ennemis, leur disparition et le gain de diamants au-dessus d'eux. */
 final class EnemyRenderer {
 
-    /** Planche d'un type d'ennemi : découpage, marche et ligne des pieds dans la case. */
-    private record Look(SpriteSheet sheet, Animation walk, int footLine) { }
+    /**
+     * Planche d'un type d'ennemi : découpage, marche, ligne des pieds dans la case et lignes
+     * d'attaque et de saut ({@code -1} si le type n'en a pas).
+     */
+    private record Look(SpriteSheet sheet, Animation walk, int footLine, int attackRow, int jumpRow) { }
 
     private static final int FRAME = 18;
     private static final double BURST_FRAME_TIME = 0.09;
@@ -26,6 +29,10 @@ final class EnemyRenderer {
     /** Silhouette blanche puis éclats (ligne 4 de la planche du gobelin). */
     private static final int BURST_ROW = 4;
     private static final int BURST_FRAMES = 4;
+    /** Lignes de la planche du gobelin : attaque (4 frames, le coup est sur la 3e) et saut (5 frames). */
+    private static final int GOBLIN_ATTACK_ROW = 2;
+    private static final int ATTACK_FRAMES = 4;
+    private static final int GOBLIN_JUMP_ROW = 5;
 
     private final Map<EnemyType, Look> looks = new EnumMap<>(EnemyType.class);
     private final List<Defeat> defeats = new ArrayList<>();
@@ -35,7 +42,8 @@ final class EnemyRenderer {
         this.text = Objects.requireNonNull(text, "text requis");
         register(EnemyType.GOBLIN, "/sprites/goblin_sheet_1.png", 16, new Animation(0.14, true,
                 new Animation.Frame(0, 1), new Animation.Frame(1, 1),
-                new Animation.Frame(2, 1), new Animation.Frame(3, 1)));
+                new Animation.Frame(2, 1), new Animation.Frame(3, 1)),
+                GOBLIN_ATTACK_ROW, GOBLIN_JUMP_ROW);
     }
 
     void update(World world, double dt) {
@@ -69,10 +77,39 @@ final class EnemyRenderer {
                         enemy.getWidth(), enemy.getHeight());
                 continue;
             }
-            Animation.Frame frame = look.walk().currentFrame();
+            Animation.Frame frame = frameOf(enemy, look);
             look.sheet().drawTile(gc, frame.col(), frame.row(),
                     centerX - FRAME / 2, bottom - look.footLine(), !enemy.isFacingRight());
         }
+    }
+
+    /**
+     * Frame de l'ennemi. La marche est partagée (tous en phase) ; l'attaque et le saut se
+     * calculent depuis l'état propre à chaque ennemi, pour qu'ils ne soient pas synchronisés.
+     */
+    private static Animation.Frame frameOf(Enemy enemy, Look look) {
+        if (enemy.getAction() == Enemy.Action.ATTACK && look.attackRow() >= 0) {
+            int col = Math.min(ATTACK_FRAMES - 1, (int) (enemy.getAttackProgress() * ATTACK_FRAMES));
+            return new Animation.Frame(col, look.attackRow());
+        }
+        if (enemy.getAction() == Enemy.Action.JUMP && look.jumpRow() >= 0) {
+            return new Animation.Frame(jumpColumn(enemy), look.jumpRow());
+        }
+        return look.walk().currentFrame();
+    }
+
+    /** Décollage (0-1), montée (2), sommet (3), puis descente (4), d'après le temps et la vitesse verticale. */
+    private static int jumpColumn(Enemy enemy) {
+        if (enemy.getActionTime() < 0.05) {
+            return 0;
+        }
+        if (enemy.getActionTime() < 0.10) {
+            return 1;
+        }
+        if (enemy.getVy() < -60.0) {
+            return 2;
+        }
+        return enemy.getVy() < 60.0 ? 3 : 4;
     }
 
     void drawDefeats(GraphicsContext gc, int camX, int camY) {
@@ -89,9 +126,11 @@ final class EnemyRenderer {
         }
     }
 
-    private void register(EnemyType type, String path, int footLine, Animation walk) {
+    private void register(EnemyType type, String path, int footLine, Animation walk,
+            int attackRow, int jumpRow) {
         try {
-            looks.put(type, new Look(SpriteSheet.load(path, FRAME, FRAME), walk, footLine));
+            looks.put(type, new Look(SpriteSheet.load(path, FRAME, FRAME), walk, footLine,
+                    attackRow, jumpRow));
         } catch (IOException e) {
             System.out.println("Info : " + path + " absent, ennemi dessiné en rectangle.");
         }

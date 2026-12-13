@@ -102,7 +102,8 @@ public final class World {
         hitEnemiesWithArrows();
         boolean touched = resolveEnemyContacts();
         enemies.removeIf(enemy -> !enemy.isAlive());
-        if (touched) {
+        boolean struck = resolveEnemyAttacks();
+        if (touched || struck) {
             handleLifeLost();
             return;
         }
@@ -181,6 +182,27 @@ public final class World {
             return false;
         }
         return touched && !player.isInvincible();
+    }
+
+    /**
+     * Les ennemis qui attaquent déclenchent leur coup quand le joueur entre dans leur périmètre,
+     * puis le coup part à l'instant prévu par leur animation. Un joueur qui s'est éloigné ou qui
+     * a sauté entre-temps l'esquive ; un joueur invincible n'est pas touché.
+     *
+     * @return {@code true} si le joueur reçoit un coup et doit perdre une vie
+     */
+    private boolean resolveEnemyAttacks() {
+        boolean struck = false;
+        for (Enemy enemy : enemies) {
+            if (enemy.canAttack(player)) {
+                enemy.startAttack(player);
+            }
+            if (enemy.consumeHit()) {
+                emit(GameEvent.Type.ENEMY_ATTACK, enemy.getCenterX(), enemy.getY() + enemy.getHeight());
+                struck |= enemy.hitZoneTouches(player);
+            }
+        }
+        return struck && !player.isInvincible();
     }
 
     private void damage(Enemy enemy) {
