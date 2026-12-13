@@ -1,0 +1,43 @@
+/* Thème provisoire du lot A : le style définitif (pack Legacy Fantasy) arrive au lot B. */
+
+.overlay {
+    -fx-background-color: rgba(0, 0, 0, 0.6);
+}
+
+.panel {
+    -fx-background-color: #2b2118;
+    -fx-border-color: #e8c97a;
+    -fx-border-width: 3;
+    -fx-padding: 28;
+}
+
+.title {
+    -fx-font-size: 34px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #fde047;
+}
+
+.title.victory {
+    -fx-text-fill: #86efac;
+}
+
+.title.defeat {
+    -fx-text-fill: #fca5a5;
+}
+
+.info {
+    -fx-font-size: 18px;
+    -fx-text-fill: white;
+}
+
+.menu-button {
+    -fx-font-size: 18px;
+    -fx-background-color: #6b4f2a;
+    -fx-text-fill: white;
+    -fx-padding: 10 20 10 20;
+}
+
+.menu-button:hover,
+.menu-button:focused {
+    -fx-background-color: #8a6a3a;
+}

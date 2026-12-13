@@ -1,0 +1,78 @@
+package io.github.raherinjaka.platformer.ui;
+
+import java.io.IOException;
+import java.net.URL;
+import java.util.Objects;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.layout.StackPane;
+
+/**
+ * Affiche un écran FXML par-dessus le jeu. Un seul écran à la fois ; le Canvas du jeu reste
+ * dessous, au fond du {@link StackPane}.
+ */
+public final class ScreenManager {
+
+    private static final String THEME_CSS = "/css/theme.css";
+
+    /** Écran chargé : sa vue et son contrôleur. */
+    public record Screen<C>(Parent view, C controller) {
+        public Screen {
+            Objects.requireNonNull(view, "view requise");
+            Objects.requireNonNull(controller, "controller requis");
+        }
+    }
+
+    private final StackPane root;
+    private Node current;
+
+    public ScreenManager(StackPane root) {
+        this.root = Objects.requireNonNull(root, "root requis");
+    }
+
+    /**
+     * Charge un fichier FXML (chemin dans les ressources, ex. {@code /fxml/pause.fxml}) et lui
+     * applique la feuille de style du jeu.
+     *
+     * @throws IOException si le FXML, son contrôleur ou la feuille de style sont introuvables
+     */
+    public static <C> Screen<C> load(String fxmlResource) throws IOException {
+        URL fxml = ScreenManager.class.getResource(fxmlResource);
+        if (fxml == null) {
+            throw new IOException("Écran introuvable : " + fxmlResource);
+        }
+        URL css = ScreenManager.class.getResource(THEME_CSS);
+        if (css == null) {
+            throw new IOException("Feuille de style introuvable : " + THEME_CSS);
+        }
+        FXMLLoader loader = new FXMLLoader(fxml);
+        Parent view = loader.load();
+        C controller = loader.getController();
+        if (controller == null) {
+            throw new IOException("Aucun contrôleur déclaré dans " + fxmlResource);
+        }
+        view.getStylesheets().add(css.toExternalForm());
+        return new Screen<>(view, controller);
+    }
+
+    /** Affiche l'écran en remplaçant celui qui est déjà visible. */
+    public void show(Screen<?> screen) {
+        Objects.requireNonNull(screen, "screen requis");
+        hide();
+        root.getChildren().add(screen.view());
+        current = screen.view();
+    }
+
+    /** Retire l'écran visible ; le jeu redevient seul à l'affichage. */
+    public void hide() {
+        if (current != null) {
+            root.getChildren().remove(current);
+            current = null;
+        }
+    }
+
+    public boolean isShowing() {
+        return current != null;
+    }
+}
