@@ -3,215 +3,189 @@ package io.github.raherinjaka.platformer.render;
 import io.github.raherinjaka.platformer.GameConfig;
 import io.github.raherinjaka.platformer.model.level.Level;
 import io.github.raherinjaka.platformer.model.level.TileType;
+import io.github.raherinjaka.platformer.physics.PhysicsConfig;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.List;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 /**
- * Rendu optimisé des tuiles visibles dans la fenêtre de la caméra.
- * Test provisoire : charge /tiles/tileset_test.png avec transparence sur #5FCDE4 si présent.
+ * Rendu des décors visibles : arbres, eau, sol, objets puis petite végétation.
+ * Seules les cases proches de la caméra sont parcourues.
  */
 public final class TileRenderer {
 
-    private static final String TEST_TILESET_PATH = "/tiles/tileset_test.png";
-    private static final int COLOR_KEY_BLUE = 0x5FCDE4;
-
-    // Coordonnées exactes des décors dans tileset_test.png (base alignée à y = 128)
-    private record PropSprite(int sx, int sy, int sw, int sh) { }
-
-    private static final PropSprite PROP_SACK = new PropSprite(129, 113, 15, 15);
-    private static final PropSprite PROP_BARREL = new PropSprite(145, 112, 15, 16);
-    private static final PropSprite PROP_ROCK = new PropSprite(166, 110, 22, 18);
-    private static final PropSprite PROP_TREE = new PropSprite(194, 101, 29, 27);
-
-    private static final Color GRASS_TOP = Color.web("#4ade80");
-    private static final Color GRASS_BODY = Color.web("#22c55e");
-    private static final Color DIRT_MAIN = Color.web("#8b4513");
-    private static final Color DIRT_SHADE = Color.web("#71360d");
-    private static final Color PLATFORM_TOP = Color.web("#f59e0b");
-    private static final Color PLATFORM_EDGE = Color.web("#92400e");
-    private static final Color SPIKE_DARK = Color.web("#64748b");
-    private static final Color SPIKE_LIGHT = Color.web("#e2e8f0");
     private static final Color FLAG_POLE = Color.web("#f8fafc");
     private static final Color FLAG_BANNER = Color.web("#ef4444");
     private static final Color FLAG_ACCENT = Color.web("#fde047");
 
-    private final SpriteSheet testSheet;
+    /** Colonnes parcourues hors écran pour ne pas couper un arbre qui déborde. */
+    private static final int TREE_MARGIN_COLS = 4;
+    private static final int TREE_PERIOD = 11;
+    private static final int[] STAKE_OFFSETS = {0, 6, 11};
 
-    public TileRenderer() {
-        SpriteSheet loaded = null;
-        try {
-            loaded = SpriteSheet.loadWithColorKey(
-                    TEST_TILESET_PATH, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, COLOR_KEY_BLUE);
-        } catch (IOException e) {
-            System.out.println("Info : " + TEST_TILESET_PATH + " absent, rendu vectoriel utilisé.");
-        }
-        this.testSheet = loaded;
-    }
+    private final SpriteSheet tiles = load(DecorAtlas.TILES);
+    private final SpriteSheet rocks = load(DecorAtlas.ROCKS);
+    private final SpriteSheet trees = load(DecorAtlas.TREES);
 
     public void render(GraphicsContext gc, Level level, int camX, int camY, int viewWidth, int viewHeight) {
         int tile = level.getTileSize();
-        // Une colonne de marge : le rocher déborde de sa case.
         int startCol = Math.max(0, camX / tile - 1);
-        int endCol = Math.min(level.getWidthTiles() - 1, (camX + viewWidth) / tile);
+        int endCol = Math.min(level.getWidthTiles() - 1, (camX + viewWidth) / tile + 1);
         int startRow = Math.max(0, camY / tile);
-        int endRow = Math.min(level.getHeightTiles() - 1, (camY + viewHeight) / tile);
-
-        for (int row = startRow; row <= endRow; row++) {
-            int screenY = row * tile - camY;
-            for (int col = startCol; col <= endCol; col++) {
-                TileType type = level.getTile(col, row);
-                if (type == TileType.EMPTY) {
-                    continue;
-                }
-                int screenX = col * tile - camX;
-                drawTile(gc, level, col, row, type, screenX, screenY, tile);
-            }
-        }
-    }
-
-    /**
-     * Dessine les décors non-solides (arbre, roche, sac, tonneau) sur les surfaces planes visibles.
-     */
-    public void renderDecorations(GraphicsContext gc, Level level, int camX, int camY, int viewWidth, int viewHeight) {
-        if (testSheet == null) {
-            return;
-        }
-        int tile = level.getTileSize();
-        // Marge de 2 colonnes à gauche pour ne pas couper un arbre qui déborde dans l'écran
-        int startCol = Math.max(4, camX / tile - 2);
-        int endCol = Math.min(level.getWidthTiles() - 5, (camX + viewWidth) / tile + 1);
-        int startRow = Math.max(1, camY / tile);
         int endRow = Math.min(level.getHeightTiles() - 1, (camY + viewHeight) / tile + 1);
 
+        drawTrees(gc, level, camX, camY, startCol, endCol);
+        drawWater(gc, level, camX, camY, startCol, endCol);
+
+        // Le sol d'abord : ses brins d'herbe ne doivent pas recouvrir la base des objets.
+        for (int row = startRow; row <= endRow; row++) {
+            for (int col = startCol; col <= endCol; col++) {
+                if (level.getTile(col, row) == TileType.SOLID) {
+                    draw(gc, DecorAtlas.ground(level, col, row), col * tile - camX, row * tile - camY);
+                }
+            }
+        }
+        for (int row = startRow; row <= endRow; row++) {
+            for (int col = startCol; col <= endCol; col++) {
+                drawObject(gc, level, col, row, col * tile - camX, row * tile - camY, tile);
+            }
+        }
+        drawPlants(gc, level, camX, camY, startCol, endCol, startRow, endRow);
+    }
+
+    private void drawObject(GraphicsContext gc, Level level, int col, int row, int x, int y, int tile) {
+        switch (level.getTile(col, row)) {
+            case PLATFORM -> draw(gc, DecorAtlas.plank(level, col, row), x, y);
+            case HAZARD -> drawStakes(gc, x, y, tile);
+            case FINISH -> drawFinish(gc, level.getTile(col, row - 1) != TileType.FINISH, x, y, tile);
+            case ROCK -> {
+                // Dessiné deux fois pour couvrir toute la hauteur de la case solide.
+                drawRegion(gc, rocks, DecorAtlas.ROCK, x, y);
+                drawRegion(gc, rocks, DecorAtlas.ROCK, x, y + tile - DecorAtlas.ROCK.height());
+            }
+            case BARREL -> drawRegion(gc, tiles, DecorAtlas.POT, x, y);
+            case EMPTY, SOLID -> { }
+        }
+    }
+
+    private void drawStakes(GraphicsContext gc, int x, int y, int tile) {
+        int top = y + tile - (int) PhysicsConfig.HAZARD_HEIGHT;
+        for (int offset : STAKE_OFFSETS) {
+            drawRegion(gc, tiles, DecorAtlas.STAKE, x + offset, top);
+        }
+    }
+
+    /** Eau au fond des trous ; elle dépasse sous les bords voisins, irréguliers. */
+    private void drawWater(GraphicsContext gc, Level level, int camX, int camY, int startCol, int endCol) {
+        int tile = level.getTileSize();
+        int bottomRow = level.getHeightTiles() - 1;
+        DecorAtlas.Region water = DecorAtlas.WATER;
+        int y = level.getHeightPixels() - water.height() - camY;
         for (int col = startCol; col <= endCol; col++) {
-            PropSprite prop = pickPropForColumn(col);
-            if (prop == null) {
+            boolean nearPit = false;
+            for (int c = Math.max(0, col - 1); c <= Math.min(level.getWidthTiles() - 1, col + 1); c++) {
+                nearPit |= level.getTile(c, bottomRow) == TileType.EMPTY;
+            }
+            if (nearPit) {
+                int sx = water.x() + Math.floorMod(col, water.width() / tile) * tile;
+                tiles.drawRegion(gc, sx, water.y(), tile, water.height(), col * tile - camX, y);
+            }
+        }
+    }
+
+    /** Arbres de fond, uniquement sur le sol principal (relié au bas du niveau). */
+    private void drawTrees(GraphicsContext gc, Level level, int camX, int camY, int startCol, int endCol) {
+        int tile = level.getTileSize();
+        int first = Math.max(1, startCol - TREE_MARGIN_COLS);
+        int last = Math.min(level.getWidthTiles() - 2, endCol + TREE_MARGIN_COLS);
+        for (int col = first; col <= last; col++) {
+            if (col % TREE_PERIOD != 4) {
                 continue;
             }
-            for (int row = startRow; row <= endRow; row++) {
-                if (isFlatGrassSurface(level, col, row, prop.sw() > tile ? 2 : 1)) {
-                    int groundY = row * tile - camY;
-                    int drawX = col * tile - camX;
-                    int drawY = groundY - prop.sh();
-                    testSheet.drawRegion(gc, prop.sx(), prop.sy(), prop.sw(), prop.sh(), drawX, drawY);
-                    break;
+            int surface = groundSurfaceRow(level, col);
+            if (surface < 0 || groundSurfaceRow(level, col - 1) != surface
+                    || groundSurfaceRow(level, col + 1) != surface) {
+                continue;
+            }
+            DecorAtlas.Region tree = col % 3 == 0 ? DecorAtlas.TREE_MEDIUM : DecorAtlas.TREE_SMALL;
+            int x = col * tile + tile / 2 - tree.width() / 2 - camX;
+            int y = surface * tile - tree.height() + 2 - camY;
+            drawRegion(gc, trees, tree, x, y);
+        }
+    }
+
+    private void drawPlants(GraphicsContext gc, Level level, int camX, int camY,
+            int startCol, int endCol, int startRow, int endRow) {
+        int tile = level.getTileSize();
+        for (int col = startCol; col <= endCol; col++) {
+            DecorAtlas.Region plant = plantFor(col);
+            if (plant == null) {
+                continue;
+            }
+            for (int row = Math.max(1, startRow); row <= endRow; row++) {
+                if (level.getTile(col, row) == TileType.SOLID
+                        && level.getTile(col, row - 1) == TileType.EMPTY) {
+                    drawRegion(gc, tiles, plant,
+                            col * tile + (tile - plant.width()) / 2 - camX,
+                            row * tile - plant.height() - camY);
                 }
             }
         }
     }
 
-    private PropSprite pickPropForColumn(int col) {
-        if (col % 17 == 6) {
-            return PROP_TREE;
+    /** Choix fixe par colonne : le décor ne change pas d'une image à l'autre. */
+    private static DecorAtlas.Region plantFor(int col) {
+        if (col % 7 == 2) {
+            return DecorAtlas.GRASS_TUFT;
         }
-        if (col % 19 == 14) {
-            return PROP_SACK;
+        if (col % 23 == 12) {
+            return DecorAtlas.MUSHROOM;
+        }
+        if (col % 29 == 17) {
+            return DecorAtlas.MUSHROOM_SMALL;
         }
         return null;
     }
 
-    private boolean isFlatGrassSurface(Level level, int col, int row, int spanCols) {
-        for (int offset = 0; offset < spanCols; offset++) {
-            int c = col + offset;
-            if (level.getTile(c, row) != TileType.SOLID
-                    || level.getTile(c, row - 1) != TileType.EMPTY
-                    || level.getTile(c, row - 2) != TileType.EMPTY) {
-                return false;
-            }
+    private static int groundSurfaceRow(Level level, int col) {
+        int row = level.getHeightTiles();
+        while (row > 0 && level.getTile(col, row - 1) == TileType.SOLID) {
+            row--;
         }
-        return true;
+        return row == level.getHeightTiles() ? -1 : row;
     }
 
-    private void drawTile(GraphicsContext gc, Level level, int col, int row,
-            TileType type, int x, int y, int tile) {
-        switch (type) {
-            case SOLID -> drawSolidTile(gc, level, col, row, x, y, tile);
-            case PLATFORM -> drawPlatformTile(gc, x, y, tile);
-            case HAZARD -> drawHazardTile(gc, x, y, tile);
-            case FINISH -> drawFinishTile(gc, x, y, tile);
-            case ROCK -> drawSolidProp(gc, PROP_ROCK, x, y, tile);
-            case BARREL -> drawSolidProp(gc, PROP_BARREL, x, y, tile);
-            case EMPTY -> { }
+    private void draw(GraphicsContext gc, List<DecorAtlas.Piece> pieces, int x, int y) {
+        for (DecorAtlas.Piece piece : pieces) {
+            drawRegion(gc, tiles, piece.source(), x + piece.dx(), y + piece.dy());
         }
     }
 
-    /** Décor solide : centré sur sa case, posé sur le bas de celle-ci. */
-    private void drawSolidProp(GraphicsContext gc, PropSprite prop, int x, int y, int tile) {
-        if (testSheet == null) {
-            gc.setFill(PLATFORM_EDGE);
-            gc.fillRect(x, y, tile, tile);
-            return;
-        }
-        int dx = x - (prop.sw() - tile) / 2;
-        int dy = y + tile - prop.sh();
-        testSheet.drawRegion(gc, prop.sx(), prop.sy(), prop.sw(), prop.sh(), dx, dy);
+    private static void drawRegion(GraphicsContext gc, SpriteSheet sheet, DecorAtlas.Region r, int x, int y) {
+        sheet.drawRegion(gc, r.x(), r.y(), r.width(), r.height(), x, y);
     }
 
-    private void drawSolidTile(GraphicsContext gc, Level level, int col, int row, int x, int y, int tile) {
-        // Seul le sol compte : un rocher posé dessus ne doit pas effacer l'herbe.
-        boolean exposedTop = level.getTile(col, row - 1) != TileType.SOLID;
-        if (testSheet != null) {
-            if (exposedTop) {
-                boolean leftEmpty = level.getTile(col - 1, row) != TileType.SOLID;
-                boolean rightEmpty = level.getTile(col + 1, row) != TileType.SOLID;
-                int sheetCol = leftEmpty ? 0 : (rightEmpty ? 2 : 1);
-                testSheet.drawTile(gc, sheetCol, 0, x, y);
-            } else {
-                testSheet.drawTile(gc, 1, 1, x, y);
-            }
-            return;
-        }
-
-        gc.setFill(DIRT_MAIN);
-        gc.fillRect(x, y, tile, tile);
-
-        gc.setFill(DIRT_SHADE);
-        gc.fillRect(x + 2, y + 6, 4, 4);
-        gc.fillRect(x + 10, y + 10, 4, 4);
-
-        if (exposedTop) {
-            gc.setFill(GRASS_BODY);
-            gc.fillRect(x, y, tile, 4);
-            gc.setFill(GRASS_TOP);
-            gc.fillRect(x, y, tile, 2);
-        }
-    }
-
-    private void drawPlatformTile(GraphicsContext gc, int x, int y, int tile) {
-        if (testSheet != null) {
-            testSheet.drawTile(gc, 1, 3, x, y);
-            return;
-        }
-
-        gc.setFill(PLATFORM_EDGE);
-        gc.fillRect(x, y, tile, 6);
-        gc.setFill(PLATFORM_TOP);
-        gc.fillRect(x + 1, y + 1, tile - 2, 3);
-    }
-
-    private void drawHazardTile(GraphicsContext gc, int x, int y, int tile) {
-        int half = tile / 2;
-        for (int i = 0; i < 2; i++) {
-            int sx = x + i * half;
-            gc.setFill(SPIKE_DARK);
-            gc.fillPolygon(
-                    new double[] { sx + 1, sx + half * 0.5, sx + half - 1 },
-                    new double[] { y + tile, y + 4, y + tile },
-                    3);
-            gc.setFill(SPIKE_LIGHT);
-            gc.fillRect(sx + half / 2 - 1, y + 6, 1, tile - 6);
-        }
-    }
-
-    private void drawFinishTile(GraphicsContext gc, int x, int y, int tile) {
+    private static void drawFinish(GraphicsContext gc, boolean top, int x, int y, int tile) {
         gc.setFill(FLAG_POLE);
         gc.fillRect(x + tile / 2 - 1, y, 2, tile);
-
+        if (!top) {
+            return;
+        }
         gc.setFill(FLAG_BANNER);
         gc.fillRect(x + tile / 2 + 1, y + 1, 7, 8);
         gc.setFill(FLAG_ACCENT);
         gc.fillRect(x + tile / 2 + 2, y + 2, 2, 2);
         gc.fillRect(x + tile / 2 + 5, y + 5, 2, 2);
+    }
+
+    /** Ces images sont embarquées dans le JAR : leur absence est une erreur de build. */
+    private static SpriteSheet load(String path) {
+        try {
+            return SpriteSheet.load(path, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Décor introuvable : " + path, e);
+        }
     }
 }

@@ -48,11 +48,9 @@ public final class WorldRenderer {
     /** Laisse voir l'animation de mort avant d'afficher « Game Over » (secondes). */
     private static final double GAME_OVER_DELAY = 0.8;
 
-    private static final Color SKY_TOP = Color.web("#5c94fc");
-    private static final Color SKY_HORIZON = Color.web("#8ab4ff");
-    private static final Color CLOUD_COLOR = Color.web("#f8fafc");
     private static final Color HUD_BG = Color.rgb(15, 23, 42, 0.65);
 
+    private final BackgroundRenderer backgroundRenderer = new BackgroundRenderer();
     private final TileRenderer tileRenderer = new TileRenderer();
     private final HudRenderer hudRenderer = new HudRenderer();
     private final EnemyRenderer enemyRenderer = new EnemyRenderer(hudRenderer);
@@ -108,10 +106,8 @@ public final class WorldRenderer {
         gc.setImageSmoothing(false);
         gc.scale(GameConfig.SCALE, GameConfig.SCALE);
 
-        drawSkyAndClouds(gc, camX);
+        backgroundRenderer.render(gc, camX);
         tileRenderer.render(gc, world.getLevel(), camX, camY,
-                camera.getViewWidth(), camera.getViewHeight());
-        tileRenderer.renderDecorations(gc, world.getLevel(), camX, camY,
                 camera.getViewWidth(), camera.getViewHeight());
         drawCoins(gc, world, camX, camY);
         enemyRenderer.draw(gc, world, camX, camY, alpha);
@@ -159,25 +155,6 @@ public final class WorldRenderer {
                         new Animation.Frame(0, 3),
                         new Animation.Frame(3, 3)));
         return animator;
-    }
-
-    private void drawSkyAndClouds(GraphicsContext gc, int camX) {
-        gc.setFill(SKY_TOP);
-        gc.fillRect(0, 0, GameConfig.VIEW_WIDTH, GameConfig.VIEW_HEIGHT);
-
-        gc.setFill(SKY_HORIZON);
-        gc.fillRect(0, GameConfig.VIEW_HEIGHT - 64, GameConfig.VIEW_WIDTH, 64);
-
-        // Nuages parallax simples à 25 % de la vitesse caméra
-        gc.setFill(CLOUD_COLOR);
-        int parallaxX = camX / 4;
-        int period = 140;
-        for (int baseX = -period; baseX < GameConfig.VIEW_WIDTH + period; baseX += period) {
-            int cx = baseX - (parallaxX % period);
-            int cy = 24 + Math.abs((baseX / period) % 2) * 18;
-            gc.fillRect(cx, cy + 4, 28, 8);
-            gc.fillRect(cx + 6, cy, 16, 12);
-        }
     }
 
     private void drawPlayer(GraphicsContext gc, Player player, int camX, int camY, double alpha) {
