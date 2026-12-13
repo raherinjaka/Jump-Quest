@@ -8,11 +8,16 @@
 <StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
            fx:controller="io.github.raherinjaka.platformer.ui.PauseController"
            styleClass="overlay">
-    <VBox alignment="CENTER" spacing="16" maxWidth="360" maxHeight="-Infinity" styleClass="panel">
+    <VBox alignment="TOP_CENTER" spacing="14" styleClass="panel-pause"
+          prefWidth="390" prefHeight="390"
+          minWidth="-Infinity" minHeight="-Infinity"
+          maxWidth="-Infinity" maxHeight="-Infinity">
         <Label text="PAUSE" styleClass="title"/>
         <Button fx:id="resumeButton" text="Reprendre" onAction="#handleResume"
-                maxWidth="Infinity" styleClass="menu-button"/>
+                styleClass="menu-button, btn-green"/>
         <Button text="Recommencer" onAction="#handleRestart"
-                maxWidth="Infinity" styleClass="menu-button"/>
+                styleClass="menu-button, btn-brown"/>
+        <Button text="Menu principal" onAction="#handleMenu"
+                styleClass="menu-button, btn-brown"/>
     </VBox>
 </StackPane>

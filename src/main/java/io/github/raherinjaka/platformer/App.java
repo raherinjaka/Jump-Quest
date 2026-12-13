@@ -13,10 +13,12 @@ import io.github.raherinjaka.platformer.model.level.LevelRegistry;
 import io.github.raherinjaka.platformer.model.level.TextLevelLoader;
 import io.github.raherinjaka.platformer.render.WorldRenderer;
 import io.github.raherinjaka.platformer.ui.EndGameController;
+import io.github.raherinjaka.platformer.ui.HomeController;
 import io.github.raherinjaka.platformer.ui.PauseController;
 import io.github.raherinjaka.platformer.ui.ScreenManager;
 import java.io.IOException;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -26,31 +28,33 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 /**
- * Fenêtre principale. Étape 6 : le jeu est dessiné sur un Canvas, les écrans (pause, fin de
- * partie) s'affichent par-dessus dans un {@link StackPane}.
+ * Fenêtre principale. Le jeu est dessiné sur un Canvas ; l'accueil, la pause et la fin de
+ * partie sont des écrans FXML affichés par-dessus dans un {@link StackPane}.
+ *
+ * <p>Flux : accueil -> partie -> pause / fin de partie -> accueil ou nouvelle partie.
  */
 public final class App extends Application {
 
-    /** Nom provisoire : l'écran d'accueil (saisie du nom) arrive au lot B. */
-    private static final PlayerName DEFAULT_PLAYER = PlayerName.of("Joueur");
-
+    private Level level;
     private GameSession session;
     private InputHandler input;
     private WorldRenderer renderer;
     private Camera camera;
     private ScreenManager screens;
+    private ScreenManager.Screen<HomeController> homeScreen;
     private ScreenManager.Screen<PauseController> pauseScreen;
     private ScreenManager.Screen<EndGameController> endScreen;
+    private String lastPlayerName = "";
     private boolean endScreenShown;
 
     @Override
     public void start(Stage stage) {
-        Level level;
         try {
             level = new TextLevelLoader(GameConfig.TILE_SIZE).load(LevelRegistry.defaultLevel());
+            homeScreen = ScreenManager.load("/fxml/home.fxml");
             pauseScreen = ScreenManager.load("/fxml/pause.fxml");
             endScreen = ScreenManager.load("/fxml/endgame.fxml");
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             showStartupError("Impossible de charger une ressource du jeu", e);
             return;
         }
@@ -62,20 +66,18 @@ public final class App extends Application {
 
         screens = new ScreenManager(root);
         input = new InputHandler(scene);
-        session = new GameSession(new World(level), DEFAULT_PLAYER);
+        renderer = new WorldRenderer();
         camera = new Camera(
                 GameConfig.VIEW_WIDTH,
                 GameConfig.VIEW_HEIGHT,
                 level.getWidthPixels(),
                 level.getHeightPixels());
-        snapCameraToPlayer();
-        renderer = new WorldRenderer();
 
-        pauseScreen.controller().setActions(this::resumeGame, this::restartGame);
-        endScreen.controller().setActions(this::restartGame);
+        homeScreen.controller().setActions(this::startGame, Platform::exit);
+        pauseScreen.controller().setActions(this::resumeGame, this::restartGame, this::backToMenu);
+        endScreen.controller().setActions(this::restartGame, this::backToMenu);
 
-        GameLoop loop = new GameLoop(this::tick, alpha -> renderer.render(gc, session.getWorld(),
-                camera, session.getState() == GameSession.State.PAUSED ? 1.0 : alpha));
+        GameLoop loop = new GameLoop(this::tick, alpha -> render(gc, alpha));
 
         stage.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
             if (!isFocused) {
@@ -83,9 +85,10 @@ public final class App extends Application {
             }
         });
         stage.setOnCloseRequest(event -> loop.stop());
-        stage.setTitle(GameConfig.TITLE + " - " + level.getDescriptor().name());
+        stage.setTitle(GameConfig.TITLE);
         stage.setResizable(false);
         stage.setScene(scene);
+        backToMenu();
         stage.show();
 
         loop.start();
@@ -93,25 +96,68 @@ public final class App extends Application {
 
     /** Un pas de 1/60 s : la pause se gère ici, car la boucle continue de tourner pendant l'arrêt. */
     private void tick(double dt) {
-        if (input.isJustPressed(KeyCode.ESCAPE)) {
-            togglePause();
-        }
+        if (session != null) {
+            if (input.isJustPressed(KeyCode.ESCAPE)) {
+                togglePause();
+            }
 
-        if (session.getState() != GameSession.State.PAUSED) {
-            session.update(dt,
-                    input.isDown(KeyCode.LEFT),
-                    input.isDown(KeyCode.RIGHT),
-                    input.isJustPressed(KeyCode.SPACE),
-                    input.isJustPressed(KeyCode.X));
-            World world = session.getWorld();
-            renderer.updateAnimations(world, dt);
-            updateCamera(world, dt);
+            if (session.getState() != GameSession.State.PAUSED) {
+                session.update(dt,
+                        input.isDown(KeyCode.LEFT),
+                        input.isDown(KeyCode.RIGHT),
+                        input.isJustPressed(KeyCode.SPACE),
+                        input.isJustPressed(KeyCode.X));
+                World world = session.getWorld();
+                renderer.updateAnimations(world, dt);
+                updateCamera(world, dt);
 
-            if (session.isEndScreenReady() && !endScreenShown) {
-                showEndScreen();
+                if (session.isEndScreenReady() && !endScreenShown) {
+                    showEndScreen();
+                }
             }
         }
         input.endTick();
+    }
+
+    private void render(GraphicsContext gc, double alpha) {
+        if (session == null) {
+            return;
+        }
+        boolean paused = session.getState() == GameSession.State.PAUSED;
+        renderer.render(gc, session.getWorld(), camera, paused ? 1.0 : alpha);
+    }
+
+    /** Lance une nouvelle partie depuis l'accueil avec le nom saisi. */
+    private void startGame(PlayerName playerName) {
+        lastPlayerName = playerName.value();
+        session = new GameSession(new World(level), playerName);
+        beginRun();
+    }
+
+    private void restartGame() {
+        session.restart();
+        beginRun();
+    }
+
+    /** Remet l'affichage et les entrées à zéro au début d'une partie. */
+    private void beginRun() {
+        renderer.resetAnimations();
+        Player player = session.getWorld().getPlayer();
+        camera.snapTo(player.getCenterX(), player.getCenterY());
+        screens.hide();
+        endScreenShown = false;
+        input.clear();
+    }
+
+    /** Retourne à l'accueil ; la partie en cours est abandonnée. */
+    private void backToMenu() {
+        session = null;
+        endScreenShown = false;
+        screens.show(homeScreen);
+        homeScreen.controller().prepare(lastPlayerName);
+        if (input != null) {
+            input.clear();
+        }
     }
 
     private void togglePause() {
@@ -124,18 +170,9 @@ public final class App extends Application {
     }
 
     private void resumeGame() {
-        if (session.resume()) {
+        if (session != null && session.resume()) {
             screens.hide();
         }
-    }
-
-    private void restartGame() {
-        session.restart();
-        renderer.resetAnimations();
-        snapCameraToPlayer();
-        screens.hide();
-        endScreenShown = false;
-        input.clear();
     }
 
     private void showEndScreen() {
@@ -158,17 +195,12 @@ public final class App extends Application {
         }
     }
 
-    private void snapCameraToPlayer() {
-        Player player = session.getWorld().getPlayer();
-        camera.snapTo(player.getCenterX(), player.getCenterY());
-    }
-
     private void showStartupError(String message, Exception cause) {
-        System.err.println(message + " : " + cause.getMessage());
+        System.err.println(message + " : " + cause);
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle(GameConfig.TITLE);
         alert.setHeaderText(message);
-        alert.setContentText(cause.getMessage());
+        alert.setContentText(String.valueOf(cause.getMessage()));
         alert.showAndWait();
     }
 }

@@ -1,12 +1,14 @@
 package io.github.raherinjaka.platformer.ui;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URL;
 import java.util.Objects;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.layout.StackPane;
+import javafx.scene.text.Font;
 
 /**
  * Affiche un écran FXML par-dessus le jeu. Un seul écran à la fois ; le Canvas du jeu reste
@@ -15,6 +17,9 @@ import javafx.scene.layout.StackPane;
 public final class ScreenManager {
 
     private static final String THEME_CSS = "/css/theme.css";
+    private static final String PIXEL_FONT = "/fonts/PressStart2P-Regular.ttf";
+
+    private static boolean fontLoaded;
 
     /** Écran chargé : sa vue et son contrôleur. */
     public record Screen<C>(Parent view, C controller) {
@@ -33,11 +38,13 @@ public final class ScreenManager {
 
     /**
      * Charge un fichier FXML (chemin dans les ressources, ex. {@code /fxml/pause.fxml}) et lui
-     * applique la feuille de style du jeu.
+     * applique la feuille de style du jeu. La police pixel est chargée une seule fois.
      *
-     * @throws IOException si le FXML, son contrôleur ou la feuille de style sont introuvables
+     * @throws IOException si le FXML, son contrôleur, la police ou la feuille de style sont
+     *                     introuvables
      */
     public static <C> Screen<C> load(String fxmlResource) throws IOException {
+        ensureFontLoaded();
         URL fxml = ScreenManager.class.getResource(fxmlResource);
         if (fxml == null) {
             throw new IOException("Écran introuvable : " + fxmlResource);
@@ -54,6 +61,21 @@ public final class ScreenManager {
         }
         view.getStylesheets().add(css.toExternalForm());
         return new Screen<>(view, controller);
+    }
+
+    private static void ensureFontLoaded() throws IOException {
+        if (fontLoaded) {
+            return;
+        }
+        try (InputStream in = ScreenManager.class.getResourceAsStream(PIXEL_FONT)) {
+            if (in == null) {
+                throw new IOException("Police introuvable : " + PIXEL_FONT);
+            }
+            if (Font.loadFont(in, 16) == null) {
+                throw new IOException("Police illisible : " + PIXEL_FONT);
+            }
+        }
+        fontLoaded = true;
     }
 
     /** Affiche l'écran en remplaçant celui qui est déjà visible. */

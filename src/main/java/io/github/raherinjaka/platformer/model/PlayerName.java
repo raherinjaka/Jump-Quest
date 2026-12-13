@@ -41,10 +41,10 @@ public record PlayerName(String value) {
             return Optional.of("Le nom est obligatoire.");
         }
         if (name.codePointCount(0, name.length()) > MAX_LENGTH) {
-            return Optional.of("Le nom ne doit pas dépasser " + MAX_LENGTH + " caractères.");
+            return Optional.of(MAX_LENGTH + " caractères maximum.");
         }
         if (name.codePoints().anyMatch(Character::isISOControl)) {
-            return Optional.of("Le nom contient un caractère non autorisé.");
+            return Optional.of("Caractère non autorisé.");
         }
         return Optional.empty();
     }

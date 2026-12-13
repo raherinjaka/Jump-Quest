@@ -2,19 +2,29 @@
 
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
            fx:controller="io.github.raherinjaka.platformer.ui.EndGameController"
            styleClass="overlay">
-    <VBox alignment="CENTER" spacing="12" maxWidth="420" maxHeight="-Infinity" styleClass="panel">
-        <Label fx:id="titleLabel" styleClass="title"/>
-        <Label fx:id="playerLabel" styleClass="info"/>
+    <VBox alignment="TOP_CENTER" spacing="10" styleClass="panel-end"
+          prefWidth="420" prefHeight="432"
+          minWidth="-Infinity" minHeight="-Infinity"
+          maxWidth="-Infinity" maxHeight="-Infinity">
+        <HBox alignment="CENTER" spacing="12">
+            <ImageView fx:id="titleIcon"/>
+            <Label fx:id="titleLabel" styleClass="title"/>
+        </HBox>
+        <Label fx:id="playerLabel" styleClass="info-strong"/>
         <Label fx:id="coinsLabel" styleClass="info"/>
         <Label fx:id="diamondsLabel" styleClass="info"/>
         <Label fx:id="distanceLabel" styleClass="info"/>
         <Button fx:id="retryButton" text="Rejouer" onAction="#handleRetry"
-                maxWidth="Infinity" styleClass="menu-button"/>
+                styleClass="menu-button, btn-green"/>
+        <Button text="Menu principal" onAction="#handleMenu"
+                styleClass="menu-button, btn-brown"/>
     </VBox>
 </StackPane>

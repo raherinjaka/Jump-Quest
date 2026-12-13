@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.Objects;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
 
 /**
  * Rendu complet du monde (fond, tuiles, décors, joueur animé, informations provisoires).
@@ -45,10 +44,7 @@ public final class WorldRenderer {
     private static final Color SPARKLE_COLOR = Color.web("#fef9c3");
     /** Demi-période du clignotement pendant l'invincibilité (secondes). */
     private static final double BLINK_INTERVAL = 0.08;
-    /** Laisse voir l'animation de mort avant d'afficher « Game Over » (secondes). */
-    private static final double GAME_OVER_DELAY = 0.8;
 
-    private static final Color HUD_BG = Color.rgb(15, 23, 42, 0.65);
 
     private final BackgroundRenderer backgroundRenderer = new BackgroundRenderer();
     private final TileRenderer tileRenderer = new TileRenderer();
@@ -62,7 +58,6 @@ public final class WorldRenderer {
     private final List<Sparkle> sparkles = new ArrayList<>();
     private final SpriteSheet playerSheet;
     private final Animator<PlayerState> playerAnimator;
-    private double timeSinceGameOver;
 
     public WorldRenderer() {
         this.playerSheet = loadPlayerSheet();
@@ -75,7 +70,6 @@ public final class WorldRenderer {
         playerAnimator.update(world.getPlayer().getState(), dt);
         coinSpin.update(dt);
         enemyRenderer.update(world, dt);
-        timeSinceGameOver = world.isGameOver() ? timeSinceGameOver + dt : 0.0;
 
         sparkles.forEach(sparkle -> sparkle.age += dt);
         sparkles.removeIf(sparkle -> sparkle.age >= SPARKLE_DURATION);
@@ -91,7 +85,6 @@ public final class WorldRenderer {
         coinSpin.reset();
         enemyRenderer.reset();
         sparkles.clear();
-        timeSinceGameOver = 0.0;
     }
 
     public void render(GraphicsContext gc, World world, Camera camera, double alpha) {
@@ -116,7 +109,6 @@ public final class WorldRenderer {
         drawSparkles(gc, camX, camY);
         enemyRenderer.drawDefeats(gc, camX, camY);
         hudRenderer.render(gc, world);
-        drawEndMessage(gc, world);
 
         gc.restore();
     }
@@ -253,28 +245,6 @@ public final class WorldRenderer {
             System.out.println("Info : " + COIN_SPRITES_PATH + " absent, rendu vectoriel utilisé.");
             return null;
         }
-    }
-
-    /** Messages provisoires, remplacés par les écrans de fin à l'étape 6. */
-    private void drawEndMessage(GraphicsContext gc, World world) {
-        if (world.isLevelCompleted()) {
-            drawMessage(gc, "VICTOIRE ! Arrivee atteinte (" + world.getDistanceMeters() + " m)");
-        } else if (world.isGameOver() && timeSinceGameOver >= GAME_OVER_DELAY) {
-            drawMessage(gc, "GAME OVER - " + world.getDistanceMeters() + " m parcourus");
-        }
-    }
-
-    private void drawMessage(GraphicsContext gc, String title) {
-        gc.setFill(HUD_BG);
-        gc.fillRect(62, 76, 260, 44);
-
-        gc.setFill(Color.web("#fde047"));
-        gc.setFont(Font.font("Monospaced", 12));
-        gc.fillText(title, 72, 95);
-
-        gc.setFill(Color.WHITE);
-        gc.setFont(Font.font("Monospaced", 9));
-        gc.fillText("Appuie sur R pour recommencer", 112, 111);
     }
 
     /** Éclat en cours après le ramassage d'une pièce. */
