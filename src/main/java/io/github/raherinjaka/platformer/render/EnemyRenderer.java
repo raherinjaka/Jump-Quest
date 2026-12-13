@@ -19,8 +19,8 @@ final class EnemyRenderer {
 
     /**
      * Planche d'un type d'ennemi : découpage, marche, ligne des pieds dans la case (pour un
-     * volant : distance entre le bas de sa boîte et le haut de la case), lignes d'attaque et de
-     * saut ({@code -1} si le type n'en a pas), sens du dessin d'origine et battement d'ailes.
+     * volant : distance entre le bas de sa boîte et le haut de la case), lignes d'attaque, de
+     * saut et de coup reçu ({@code -1} si le type n'en a pas), sens du dessin d'origine et battement d'ailes.
      *
      * @param cell côté d'une case de la planche, en pixels
      * @param facesLeft {@code true} si l'ennemi regarde vers la gauche sur la planche
@@ -28,11 +28,11 @@ final class EnemyRenderer {
      * @param flapFrames nombre de frames d'un cycle de vol, 0 pour un ennemi qui marche
      */
     private record Look(SpriteSheet sheet, int cell, Animation walk, int footLine, int attackRow,
-            int attackFrames, int jumpRow, boolean facesLeft, int flapFrames) { }
+            int attackFrames, int jumpRow, int hitRow, boolean facesLeft, int flapFrames) { }
 
     private static final int FRAME = 18;
-    /** Marge de clipping : la plus grande case de la planche (papillon). */
-    private static final int CULL_MARGIN = 32;
+    /** Marge de clipping : la plus grande case des planches (abeille). */
+    private static final int CULL_MARGIN = 64;
     private static final double BURST_FRAME_TIME = 0.09;
     private static final double POPUP_DURATION = 0.7;
     /** Silhouette blanche puis éclats (ligne 4 de la planche du gobelin). */
@@ -42,15 +42,16 @@ final class EnemyRenderer {
     private static final int GOBLIN_ATTACK_ROW = 2;
     private static final int ATTACK_FRAMES = 4;
     private static final int GOBLIN_JUMP_ROW = 5;
-    /** Papillon : cases de 32 px, 8 frames de vol (ligne 0) et 8 frames d'attaque (ligne 1, trait rouge). */
-    private static final int BUTTERFLY_CELL = 32;
-    private static final int BUTTERFLY_FRAMES = 8;
-    private static final int BUTTERFLY_FLY_ROW = 0;
-    private static final int BUTTERFLY_ATTACK_ROW = 1;
-    private static final int BUTTERFLY_ATTACK_FRAMES = 8;
-    /** Bas de la boîte du papillon (12 px) → haut de sa case : le centre du sprite tombe au centre de la boîte. */
-    private static final int BUTTERFLY_FOOT_LINE = 22;
+    /** Abeille : cases de 64 px, 4 frames de vol (ligne 0), de piqûre (ligne 1) et de coup reçu (ligne 2). */
+    private static final int BEE_CELL = 64;
+    private static final int BEE_FRAMES = 4;
+    private static final int BEE_FLY_ROW = 0;
+    private static final int BEE_ATTACK_ROW = 1;
+    private static final int BEE_HIT_ROW = 2;
+    /** Le corps de l'abeille est centré à y = 33 dans sa case ; boîte de 16 px → ligne 41. */
+    private static final int BEE_FOOT_LINE = 41;
     private static final double FLAP_FRAME_TIME = 0.07;
+    private static final double HIT_FRAME_TIME = 0.1;
     /** Clignotement pendant la pause après un coup. */
     private static final double BLINK_PERIOD = 0.06;
     private static final double BLINK_ALPHA = 0.45;
@@ -65,7 +66,7 @@ final class EnemyRenderer {
                 new Animation.Frame(0, 1), new Animation.Frame(1, 1),
                 new Animation.Frame(2, 1), new Animation.Frame(3, 1)),
                 GOBLIN_ATTACK_ROW, GOBLIN_JUMP_ROW);
-        registerFlyer(EnemyType.BUTTERFLY, "/sprites/butterfly spritesheet.png");
+        registerFlyer(EnemyType.BEE, "/sprites/bee.png");
     }
 
     void update(World world, double dt) {
@@ -119,16 +120,20 @@ final class EnemyRenderer {
      * calculent depuis l'état propre à chaque ennemi, pour qu'ils ne soient pas synchronisés.
      */
     private static Animation.Frame frameOf(Enemy enemy, Look look) {
+        if (enemy.isRecovering() && look.hitRow() >= 0) {
+            int col = (int) (enemy.getAge() / HIT_FRAME_TIME) % look.attackFrames();
+            return new Animation.Frame(col, look.hitRow());
+        }
         if (enemy.getAction() == Enemy.Action.ATTACK && look.attackRow() >= 0) {
             int col = Math.min(look.attackFrames() - 1,
                     (int) (enemy.getAttackProgress() * look.attackFrames()));
             return new Animation.Frame(col, look.attackRow());
         }
         if (look.flapFrames() > 0) {
-            // Battement propre à chaque papillon, décalé selon sa position pour qu'ils ne soient pas en phase.
+            // Battement propre à chaque abeille, décalé selon sa position pour qu'elles ne soient pas en phase.
             double clock = enemy.getAge() + enemy.getOriginX() * 0.017;
             int col = (int) (clock / FLAP_FRAME_TIME) % look.flapFrames();
-            return new Animation.Frame(col, BUTTERFLY_FLY_ROW);
+            return new Animation.Frame(col, BEE_FLY_ROW);
         }
         if (enemy.getAction() == Enemy.Action.JUMP && look.jumpRow() >= 0) {
             return new Animation.Frame(jumpColumn(enemy), look.jumpRow());
@@ -168,19 +173,19 @@ final class EnemyRenderer {
             int attackRow, int jumpRow) {
         try {
             looks.put(type, new Look(SpriteSheet.load(path, FRAME, FRAME), FRAME, walk, footLine,
-                    attackRow, ATTACK_FRAMES, jumpRow, false, 0));
+                    attackRow, ATTACK_FRAMES, jumpRow, -1, false, 0));
         } catch (IOException e) {
             System.out.println("Info : " + path + " absent, ennemi dessiné en rectangle.");
         }
     }
 
-    /** Volant : cases de 32 px, vol en boucle sur la ligne 0, tête tournée vers la gauche. */
+    /** Volant : vol en boucle sur la ligne 0, tête tournée vers la gauche. */
     private void registerFlyer(EnemyType type, String path) {
         try {
-            Animation still = new Animation(1.0, false, new Animation.Frame(0, BUTTERFLY_FLY_ROW));
-            looks.put(type, new Look(SpriteSheet.load(path, BUTTERFLY_CELL, BUTTERFLY_CELL),
-                    BUTTERFLY_CELL, still, BUTTERFLY_FOOT_LINE, BUTTERFLY_ATTACK_ROW,
-                    BUTTERFLY_ATTACK_FRAMES, -1, true, BUTTERFLY_FRAMES));
+            Animation still = new Animation(1.0, false, new Animation.Frame(0, BEE_FLY_ROW));
+            looks.put(type, new Look(SpriteSheet.load(path, BEE_CELL, BEE_CELL),
+                    BEE_CELL, still, BEE_FOOT_LINE, BEE_ATTACK_ROW, BEE_FRAMES, -1,
+                    BEE_HIT_ROW, true, BEE_FRAMES));
         } catch (IOException e) {
             System.out.println("Info : " + path + " absent, ennemi dessiné en rectangle.");
         }

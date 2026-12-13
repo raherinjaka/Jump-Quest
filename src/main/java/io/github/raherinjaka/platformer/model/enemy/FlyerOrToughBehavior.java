@@ -7,7 +7,7 @@ import io.github.raherinjaka.platformer.model.level.Level;
  * et ondule verticalement selon une sinusoïde ; la hauteur ne dépend que du temps, donc elle
  * reste déterministe et testable.
  *
- * <p>Pendant une attaque, {@link Enemy#update} n'appelle pas ce comportement : le papillon reste
+ * <p>Pendant une attaque, {@link Enemy#update} n'appelle pas ce comportement : l'abeille reste
  * en suspens, puis l'ondulation reprend sans saut grâce à {@link Enemy#getFlightTime()}.
  *
  * <p>Il fait demi-tour au bout de sa zone de patrouille, devant un bloc solide et au bord du

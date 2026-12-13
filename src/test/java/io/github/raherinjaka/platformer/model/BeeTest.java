@@ -19,20 +19,20 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Ennemi B : vol, deux coups, pause après un coup et chargement du niveau. */
-class ButterflyTest {
+class BeeTest {
 
     private static final double DT = 1.0 / 60.0;
     private static final int TILE = 16;
-    /** Sol sur la ligne 7, papillon sur la ligne 4, joueur au départ en colonne 2. */
+    /** Sol sur la ligne 7, abeille sur la ligne 4, joueur au départ en colonne 2. */
     private static final int FLOOR_ROW = 7;
-    private static final int BUTTERFLY_COL = 10;
-    private static final int BUTTERFLY_ROW = 4;
+    private static final int BEE_COL = 10;
+    private static final int BEE_ROW = 4;
 
     private static Level openLevel(int solidCol) {
-        return openLevel(solidCol, BUTTERFLY_COL, BUTTERFLY_ROW);
+        return openLevel(solidCol, BEE_COL, BEE_ROW);
     }
 
-    private static Level openLevel(int solidCol, int butterflyCol, int butterflyRow) {
+    private static Level openLevel(int solidCol, int beeCol, int beeRow) {
         TileType[][] grid = new TileType[8][40];
         for (TileType[] row : grid) {
             Arrays.fill(row, TileType.EMPTY);
@@ -45,7 +45,7 @@ class ButterflyTest {
         }
         LevelDescriptor descriptor = new LevelDescriptor("test", "Test", 39, "/inutile");
         return new Level(descriptor, TILE, grid, 2, FLOOR_ROW - 1, 39, List.of(),
-                List.of(new Level.EnemySpawn(EnemyType.BUTTERFLY, butterflyCol, butterflyRow)));
+                List.of(new Level.EnemySpawn(EnemyType.BEE, beeCol, beeRow)));
     }
 
     private static World world() {
@@ -56,16 +56,16 @@ class ButterflyTest {
         world.update(DT, false, false, false, shoot);
     }
 
-    /** Met le joueur juste au-dessus du papillon, en chute. */
-    private static void dropPlayerOnto(World world, Enemy butterfly) {
+    /** Met le joueur juste au-dessus de l'abeille, en chute. */
+    private static void dropPlayerOnto(World world, Enemy bee) {
         Player player = world.getPlayer();
-        player.setX(butterfly.getX() + 2.0);
-        player.setY(butterfly.getY() - Player.HEIGHT - 2.0);
+        player.setX(bee.getX() + 2.0);
+        player.setY(bee.getY() - Player.HEIGHT - 2.0);
         player.setOnGround(false);
         player.setVy(200.0);
     }
 
-    /** Joueur posé au sol, loin du papillon. */
+    /** Joueur posé au sol, loin de l'abeille. */
     private static void parkPlayer(World world) {
         Player player = world.getPlayer();
         player.setX(2 * TILE);
@@ -80,22 +80,22 @@ class ButterflyTest {
     // ----- Niveau et placement -----
 
     @Test
-    void defaultLevelHasSixButterfliesAndEightGoblins() throws IOException {
+    void defaultLevelHasEightBeesAndNineGoblins() throws IOException {
         Level level = new TextLevelLoader(16).load(LevelRegistry.defaultLevel());
-        long butterflies = level.getEnemySpawns().stream()
-                .filter(spawn -> spawn.type() == EnemyType.BUTTERFLY).count();
+        long bees = level.getEnemySpawns().stream()
+                .filter(spawn -> spawn.type() == EnemyType.BEE).count();
         long goblins = level.getEnemySpawns().stream()
                 .filter(spawn -> spawn.type() == EnemyType.GOBLIN).count();
-        assertEquals(6, butterflies);
-        assertEquals(8, goblins);
+        assertEquals(8, bees);
+        assertEquals(9, goblins);
     }
 
     @Test
-    void butterflyHoversCenteredInItsTileWithoutGround() {
+    void beeHoversCenteredInItsTileWithoutGround() {
         World world = world();
-        Enemy butterfly = world.getEnemies().get(0);
-        assertEquals(BUTTERFLY_ROW * TILE + (TILE - butterfly.getHeight()) / 2.0, butterfly.getY(), 1e-9);
-        assertFalse(EnemyType.BUTTERFLY.behavior().needsGround());
+        Enemy bee = world.getEnemies().get(0);
+        assertEquals(BEE_ROW * TILE + (TILE - bee.getHeight()) / 2.0, bee.getY(), 1e-9);
+        assertFalse(EnemyType.BEE.behavior().needsGround());
         assertTrue(EnemyType.GOBLIN.behavior().needsGround());
     }
 
@@ -104,21 +104,21 @@ class ButterflyTest {
     @Test
     void flightStaysInItsPatrolZoneAndUndulates() {
         Level level = openLevel(-1);
-        Enemy butterfly = new Enemy(EnemyType.BUTTERFLY, 160.0, 66.0);
+        Enemy bee = new Enemy(EnemyType.BEE, 160.0, 66.0);
         double minY = Double.MAX_VALUE;
         double maxY = -Double.MAX_VALUE;
         int turns = 0;
-        boolean wasRight = butterfly.isFacingRight();
+        boolean wasRight = bee.isFacingRight();
         for (int i = 0; i < 60 * 30; i++) { // trente secondes
-            butterfly.update(level, DT);
-            assertTrue(butterfly.isAlive());
-            assertTrue(Math.abs(butterfly.getX() - 160.0) <= 48.0 + 1e-6, "sorti de sa zone : " + butterfly.getX());
-            assertTrue(Math.abs(butterfly.getY() - 66.0) <= 10.0 + 1e-6, "hors de son ondulation");
-            minY = Math.min(minY, butterfly.getY());
-            maxY = Math.max(maxY, butterfly.getY());
-            if (butterfly.isFacingRight() != wasRight) {
+            bee.update(level, DT);
+            assertTrue(bee.isAlive());
+            assertTrue(Math.abs(bee.getX() - 160.0) <= 48.0 + 1e-6, "sorti de sa zone : " + bee.getX());
+            assertTrue(Math.abs(bee.getY() - 66.0) <= 10.0 + 1e-6, "hors de son ondulation");
+            minY = Math.min(minY, bee.getY());
+            maxY = Math.max(maxY, bee.getY());
+            if (bee.isFacingRight() != wasRight) {
                 turns++;
-                wasRight = butterfly.isFacingRight();
+                wasRight = bee.isFacingRight();
             }
         }
         assertTrue(maxY - minY > 19.0, "l'ondulation doit atteindre ses deux extrêmes");
@@ -126,15 +126,15 @@ class ButterflyTest {
     }
 
     @Test
-    void butterflyTurnsBackBeforeASolidBlock() {
+    void beeTurnsBackBeforeASolidBlock() {
         Level level = openLevel(12); // mur plein colonne 12 (x = 192)
-        Enemy butterfly = new Enemy(EnemyType.BUTTERFLY, 10 * TILE - 1.0, 66.0);
-        butterfly.setVx(EnemyType.BUTTERFLY.speed());
+        Enemy bee = new Enemy(EnemyType.BEE, 10 * TILE - 1.0, 66.0);
+        bee.setVx(EnemyType.BEE.speed());
         boolean turned = false;
         for (int i = 0; i < 600; i++) {
-            butterfly.update(level, DT);
-            assertTrue(butterfly.getX() + butterfly.getWidth() <= 12 * TILE + 1e-6, "dans le mur");
-            turned |= !butterfly.isFacingRight();
+            bee.update(level, DT);
+            assertTrue(bee.getX() + bee.getWidth() <= 12 * TILE + 1e-6, "dans le mur");
+            turned |= !bee.isFacingRight();
         }
         assertTrue(turned);
     }
@@ -151,37 +151,37 @@ class ButterflyTest {
 
     @Test
     void secondHitInsideTheRecoveryWindowIsIgnored() {
-        Enemy butterfly = new Enemy(EnemyType.BUTTERFLY, 160.0, 66.0);
-        assertFalse(butterfly.damage(1), "le premier coup ne tue pas");
-        assertTrue(butterfly.isRecovering());
-        assertFalse(butterfly.canBeHit());
-        assertFalse(butterfly.damage(1), "ignoré pendant la pause");
-        assertTrue(butterfly.isAlive());
+        Enemy bee = new Enemy(EnemyType.BEE, 160.0, 66.0);
+        assertFalse(bee.damage(1), "le premier coup ne tue pas");
+        assertTrue(bee.isRecovering());
+        assertFalse(bee.canBeHit());
+        assertFalse(bee.damage(1), "ignoré pendant la pause");
+        assertTrue(bee.isAlive());
 
         Level level = openLevel(-1);
         for (int i = 0; i < 30; i++) { // 0,5 s : la pause (0,4 s) est finie
-            butterfly.update(level, DT);
+            bee.update(level, DT);
         }
-        assertTrue(butterfly.canBeHit());
-        assertTrue(butterfly.damage(1), "le second coup tue");
-        assertFalse(butterfly.isAlive());
+        assertTrue(bee.canBeHit());
+        assertTrue(bee.damage(1), "le second coup tue");
+        assertFalse(bee.isAlive());
     }
 
     @Test
     void firstStompHurtsWithoutKillingAndTheBounceIsNotACollision() {
         World world = world();
-        Enemy butterfly = world.getEnemies().get(0);
-        dropPlayerOnto(world, butterfly);
+        Enemy bee = world.getEnemies().get(0);
+        dropPlayerOnto(world, bee);
         tick(world, false);
 
         assertTrue(sawEvent(world, GameEvent.Type.ENEMY_HIT));
         assertFalse(sawEvent(world, GameEvent.Type.ENEMY_KILLED));
         assertEquals(1, world.getEnemies().size());
-        assertTrue(butterfly.isRecovering());
+        assertTrue(bee.isRecovering());
         assertEquals(0, world.getScore().getDiamonds());
         assertTrue(world.getPlayer().getVy() < 0.0, "le joueur rebondit");
 
-        // Pendant la remontée, le joueur chevauche encore le papillon : aucune vie perdue.
+        // Pendant la remontée, le joueur chevauche encore l'abeille : aucune vie perdue.
         for (int i = 0; i < 20; i++) {
             tick(world, false);
             assertEquals(Player.MAX_LIVES, world.getPlayer().getLives());
@@ -191,19 +191,19 @@ class ButterflyTest {
     @Test
     void twoStompsKillAndGiveTwoDiamonds() {
         World world = world();
-        Enemy butterfly = world.getEnemies().get(0);
-        dropPlayerOnto(world, butterfly);
+        Enemy bee = world.getEnemies().get(0);
+        dropPlayerOnto(world, bee);
         tick(world, false);
-        assertTrue(butterfly.isRecovering());
+        assertTrue(bee.isRecovering());
 
         // On s'éloigne le temps de la pause, puis on retombe dessus.
         for (int i = 0; i < 30; i++) {
             parkPlayer(world);
             tick(world, false);
         }
-        assertTrue(butterfly.canBeHit());
+        assertTrue(bee.canBeHit());
 
-        dropPlayerOnto(world, butterfly);
+        dropPlayerOnto(world, bee);
         tick(world, false);
 
         assertTrue(world.getEnemies().isEmpty());
@@ -213,13 +213,13 @@ class ButterflyTest {
     }
 
     @Test
-    void sideContactWithAButterflyCostsALife() {
+    void sideContactWithABeeCostsALife() {
         World world = world();
-        Enemy butterfly = world.getEnemies().get(0);
+        Enemy bee = world.getEnemies().get(0);
         Player player = world.getPlayer();
-        // Joueur au même niveau que le papillon, en plein vol vers le haut : contact de côté.
-        player.setX(butterfly.getX() - 4.0);
-        player.setY(butterfly.getY());
+        // Joueur au même niveau que l'abeille, en plein vol vers le haut : contact de côté.
+        player.setX(bee.getX() - 4.0);
+        player.setY(bee.getY());
         player.setOnGround(false);
         player.setVy(-50.0);
         tick(world, false);
@@ -228,8 +228,8 @@ class ButterflyTest {
     }
 
     @Test
-    void anArrowHurtsTheButterflyOnceAndIsConsumed() {
-        // Papillon à hauteur de tir, loin du joueur ; le joueur tire en continu jusqu'au premier coup au but.
+    void anArrowHurtsTheBeeOnceAndIsConsumed() {
+        // Abeille à hauteur de tir, loin du joueur ; le joueur tire en continu jusqu'au premier coup au but.
         World world = new World(openLevel(-1, 8, 6));
         GameEvent.Type first = null;
         for (int i = 0; i < 300 && first == null; i++) {
@@ -248,35 +248,35 @@ class ButterflyTest {
 
     // ----- Attaque -----
 
-    /** Joueur posé au sol, sur le côté gauche du papillon, à {@code gap} pixels de lui. */
-    private static void placePlayerBeside(World world, Enemy butterfly, double gap) {
+    /** Joueur posé au sol, sur le côté gauche de l'abeille, à {@code gap} pixels de lui. */
+    private static void placePlayerBeside(World world, Enemy bee, double gap) {
         Player player = world.getPlayer();
-        player.setX(butterfly.getX() - gap - Player.WIDTH);
+        player.setX(bee.getX() - gap - Player.WIDTH);
         player.setY(FLOOR_ROW * TILE - Player.HEIGHT);
         player.setVy(0.0);
     }
 
-    private static boolean waitForAttack(World world, Enemy butterfly) {
-        for (int i = 0; i < 120 && butterfly.getAction() != Enemy.Action.ATTACK; i++) {
+    private static boolean waitForAttack(World world, Enemy bee) {
+        for (int i = 0; i < 120 && bee.getAction() != Enemy.Action.ATTACK; i++) {
             tick(world, false);
         }
-        return butterfly.getAction() == Enemy.Action.ATTACK;
+        return bee.getAction() == Enemy.Action.ATTACK;
     }
 
     @Test
-    void butterflyOnlyStartsAnAttackWhenThePlayerIsClose() {
-        Enemy butterfly = new Enemy(EnemyType.BUTTERFLY, 160.0, 66.0);
-        assertTrue(butterfly.canAttack(new Player(butterfly.getX() - 9.0 - Player.WIDTH, butterfly.getY())));
-        assertFalse(butterfly.canAttack(new Player(butterfly.getX() - 25.0 - Player.WIDTH, butterfly.getY())));
+    void beeOnlyStartsAnAttackWhenThePlayerIsClose() {
+        Enemy bee = new Enemy(EnemyType.BEE, 160.0, 66.0);
+        assertTrue(bee.canAttack(new Player(bee.getX() - 9.0 - Player.WIDTH, bee.getY())));
+        assertFalse(bee.canAttack(new Player(bee.getX() - 25.0 - Player.WIDTH, bee.getY())));
         // Joueur bien au-dessus : pas de déclenchement.
-        assertFalse(butterfly.canAttack(new Player(butterfly.getX() - 4.0 - Player.WIDTH, butterfly.getY() - 40.0)));
+        assertFalse(bee.canAttack(new Player(bee.getX() - 4.0 - Player.WIDTH, bee.getY() - 40.0)));
     }
 
     @Test
     void attackHitsAfterItsWindUpAndCostsOneLife() {
         World world = new World(openLevel(-1, 8, 6));
-        Enemy butterfly = world.getEnemies().get(0);
-        placePlayerBeside(world, butterfly, 6.0);
+        Enemy bee = world.getEnemies().get(0);
+        placePlayerBeside(world, bee, 6.0);
 
         int ticks = 0;
         boolean swing = false;
@@ -293,9 +293,9 @@ class ButterflyTest {
     @Test
     void movingAwayDuringTheWindUpDodgesTheHit() {
         World world = new World(openLevel(-1, 8, 6));
-        Enemy butterfly = world.getEnemies().get(0);
-        placePlayerBeside(world, butterfly, 6.0);
-        assertTrue(waitForAttack(world, butterfly));
+        Enemy bee = world.getEnemies().get(0);
+        placePlayerBeside(world, bee, 6.0);
+        assertTrue(waitForAttack(world, bee));
 
         boolean swing = false;
         for (int i = 0; i < 30; i++) {
@@ -307,40 +307,40 @@ class ButterflyTest {
     }
 
     @Test
-    void butterflyHoldsStillWhileAttackingThenResumesItsFlightSmoothly() {
+    void beeHoldsStillWhileAttackingThenResumesItsFlightSmoothly() {
         Level level = openLevel(-1);
-        Enemy butterfly = new Enemy(EnemyType.BUTTERFLY, 160.0, 66.0);
+        Enemy bee = new Enemy(EnemyType.BEE, 160.0, 66.0);
         for (int i = 0; i < 20; i++) {
-            butterfly.update(level, DT);
+            bee.update(level, DT);
         }
-        butterfly.startAttack(new Player(butterfly.getX() - 4.0 - Player.WIDTH, butterfly.getY()));
-        double frozenX = butterfly.getX();
-        double frozenY = butterfly.getY();
+        bee.startAttack(new Player(bee.getX() - 4.0 - Player.WIDTH, bee.getY()));
+        double frozenX = bee.getX();
+        double frozenY = bee.getY();
 
         int guard = 0;
-        while (butterfly.getAction() == Enemy.Action.ATTACK && guard++ < 200) {
-            butterfly.update(level, DT);
-            assertEquals(frozenX, butterfly.getX(), 1e-9, "immobile pendant l'attaque");
-            assertEquals(frozenY, butterfly.getY(), 1e-9, "suspendu pendant l'attaque");
+        while (bee.getAction() == Enemy.Action.ATTACK && guard++ < 200) {
+            bee.update(level, DT);
+            assertEquals(frozenX, bee.getX(), 1e-9, "immobile pendant l'attaque");
+            assertEquals(frozenY, bee.getY(), 1e-9, "suspendu pendant l'attaque");
         }
-        assertEquals(Enemy.Action.WALK, butterfly.getAction());
+        assertEquals(Enemy.Action.WALK, bee.getAction());
 
-        butterfly.update(level, DT);
-        assertEquals(frozenY, butterfly.getY(), 1.0, "l'ondulation reprend sans saut");
+        bee.update(level, DT);
+        assertEquals(frozenY, bee.getY(), 1.0, "l'ondulation reprend sans saut");
     }
 
     @Test
-    void aStompInterruptsTheAttackAndTheHurtButterflyDoesNotStrike() {
+    void aStompInterruptsTheAttackAndTheHurtBeeDoesNotStrike() {
         World world = new World(openLevel(-1, 8, 6));
-        Enemy butterfly = world.getEnemies().get(0);
-        placePlayerBeside(world, butterfly, 6.0);
-        assertTrue(waitForAttack(world, butterfly));
+        Enemy bee = world.getEnemies().get(0);
+        placePlayerBeside(world, bee, 6.0);
+        assertTrue(waitForAttack(world, bee));
 
-        dropPlayerOnto(world, butterfly);
+        dropPlayerOnto(world, bee);
         tick(world, false);
 
-        assertTrue(butterfly.isRecovering());
-        assertEquals(Enemy.Action.WALK, butterfly.getAction(), "l'attaque est coupée");
+        assertTrue(bee.isRecovering());
+        assertEquals(Enemy.Action.WALK, bee.getAction(), "l'attaque est coupée");
         for (int i = 0; i < 20; i++) {
             tick(world, false);
             assertEquals(Player.MAX_LIVES, world.getPlayer().getLives());
@@ -348,11 +348,11 @@ class ButterflyTest {
     }
 
     @Test
-    void aButterflyInRecoveryDoesNotStartAnAttack() {
-        Enemy butterfly = new Enemy(EnemyType.BUTTERFLY, 160.0, 66.0);
-        Player close = new Player(butterfly.getX() - 4.0 - Player.WIDTH, butterfly.getY());
-        assertTrue(butterfly.canAttack(close));
-        butterfly.damage(1);
-        assertFalse(butterfly.canAttack(close));
+    void aBeeInRecoveryDoesNotStartAnAttack() {
+        Enemy bee = new Enemy(EnemyType.BEE, 160.0, 66.0);
+        Player close = new Player(bee.getX() - 4.0 - Player.WIDTH, bee.getY());
+        assertTrue(bee.canAttack(close));
+        bee.damage(1);
+        assertFalse(bee.canAttack(close));
     }
 }
