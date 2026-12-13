@@ -11,7 +11,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 /**
- * Rendu des décors visibles : arbres, eau, sol, objets puis petite végétation.
+ * Rendu des décors visibles : arbres et buissons, eau, sol, blocs et objets, puis végétation.
  * Seules les cases proches de la caméra sont parcourues.
  */
 public final class TileRenderer {
@@ -23,11 +23,15 @@ public final class TileRenderer {
     /** Colonnes parcourues hors écran pour ne pas couper un arbre qui déborde. */
     private static final int TREE_MARGIN_COLS = 4;
     private static final int TREE_PERIOD = 11;
+    private static final int BUSH_PERIOD = 17;
+    /** Colonnes de marge pour les décors plus larges qu'une case. */
+    private static final int DECOR_MARGIN_COLS = 2;
     private static final int[] STAKE_OFFSETS = {0, 6, 11};
 
     private final SpriteSheet tiles = load(DecorAtlas.TILES);
     private final SpriteSheet rocks = load(DecorAtlas.ROCKS);
     private final SpriteSheet trees = load(DecorAtlas.TREES);
+    private final SpriteSheet hive = load(DecorAtlas.HIVE_SHEET);
 
     public void render(GraphicsContext gc, Level level, int camX, int camY, int viewWidth, int viewHeight) {
         int tile = level.getTileSize();
@@ -37,6 +41,7 @@ public final class TileRenderer {
         int endRow = Math.min(level.getHeightTiles() - 1, (camY + viewHeight) / tile + 1);
 
         drawTrees(gc, level, camX, camY, startCol, endCol);
+        drawBushes(gc, level, camX, camY, startCol, endCol);
         drawWater(gc, level, camX, camY, startCol, endCol);
 
         // Le sol d'abord : ses brins d'herbe ne doivent pas recouvrir la base des objets.
@@ -47,8 +52,10 @@ public final class TileRenderer {
                 }
             }
         }
-        for (int row = startRow; row <= endRow; row++) {
-            for (int col = startCol; col <= endCol; col++) {
+        int firstCol = Math.max(0, startCol - DECOR_MARGIN_COLS);
+        int lastCol = Math.min(level.getWidthTiles() - 1, endCol + DECOR_MARGIN_COLS);
+        for (int row = Math.max(0, startRow - 2); row <= endRow; row++) {
+            for (int col = firstCol; col <= lastCol; col++) {
                 drawObject(gc, level, col, row, col * tile - camX, row * tile - camY, tile);
             }
         }
@@ -58,7 +65,32 @@ public final class TileRenderer {
     private void drawObject(GraphicsContext gc, Level level, int col, int row, int x, int y, int tile) {
         switch (level.getTile(col, row)) {
             case PLATFORM -> draw(gc, DecorAtlas.plank(level, col, row), x, y);
-            case HAZARD -> drawStakes(gc, x, y, tile);
+            case BRANCH -> {
+                DecorAtlas.Piece branch = DecorAtlas.branch(level, col, row);
+                drawRegion(gc, tiles, branch.source(), x + branch.dx(), y + branch.dy());
+            }
+            case HONEY -> {
+                for (DecorAtlas.Piece piece : DecorAtlas.honey(level, col, row)) {
+                    drawRegion(gc, hive, piece.source(), x + piece.dx(), y + piece.dy());
+                }
+                if (level.getTile(col, row + 1) == TileType.EMPTY && col % 3 == 1) {
+                    drawRegion(gc, hive, DecorAtlas.HONEY_DRIP, x + 1, y + tile - 2);
+                }
+            }
+            case BRICK -> drawRegion(gc, tiles, DecorAtlas.brick(col, row), x, y);
+            case HIVE -> drawHanging(gc, DecorAtlas.HIVE_BIG, x, y, tile);
+            case SMALL_HIVE -> drawHanging(gc, DecorAtlas.HIVE_SMALL, x, y, tile);
+            case FLOWERS -> drawStanding(gc, DecorAtlas.FLOWERS, x, y, tile);
+            case BIG_MUSHROOM -> drawStanding(gc, DecorAtlas.BIG_MUSHROOM, x, y, tile);
+            case CHEST -> drawStanding(gc, DecorAtlas.CHEST, x, y, tile);
+            case HAZARD -> {
+                // Épines sur le miel, pieux en bois ailleurs ; même hauteur mortelle.
+                if (level.getTile(col, row + 1) == TileType.HONEY) {
+                    drawRegion(gc, hive, DecorAtlas.THORNS, x, y + tile - DecorAtlas.THORNS.height());
+                } else {
+                    drawStakes(gc, x, y, tile);
+                }
+            }
             case FINISH -> drawFinish(gc, level.getTile(col, row - 1) != TileType.FINISH, x, y, tile);
             case ROCK -> {
                 // Dessiné deux fois pour couvrir toute la hauteur de la case solide.
@@ -67,6 +99,33 @@ public final class TileRenderer {
             }
             case BARREL -> drawRegion(gc, tiles, DecorAtlas.POT, x, y);
             case EMPTY, SOLID -> { }
+        }
+    }
+
+    /** Décor accroché au plafond de sa case (ruche sous une branche ou du miel). */
+    private void drawHanging(GraphicsContext gc, DecorAtlas.Region r, int x, int y, int tile) {
+        drawRegion(gc, tiles, r, x + (tile - r.width()) / 2, y - 3);
+    }
+
+    /** Décor posé sur le bas de sa case. */
+    private void drawStanding(GraphicsContext gc, DecorAtlas.Region r, int x, int y, int tile) {
+        drawRegion(gc, tiles, r, x + (tile - r.width()) / 2, y + tile - r.height() + 1);
+    }
+
+    /** Buissons au second plan, sur le sol principal. */
+    private void drawBushes(GraphicsContext gc, Level level, int camX, int camY, int startCol, int endCol) {
+        int tile = level.getTileSize();
+        DecorAtlas.Region bush = DecorAtlas.BUSH;
+        for (int col = Math.max(0, startCol - 8); col <= endCol + 8; col++) {
+            if (col % BUSH_PERIOD != 9) {
+                continue;
+            }
+            int surface = groundSurfaceRow(level, col);
+            if (surface >= 0 && groundSurfaceRow(level, col - 2) == surface
+                    && groundSurfaceRow(level, col + 2) == surface) {
+                drawRegion(gc, tiles, bush, col * tile - bush.width() / 2 - camX,
+                        surface * tile - bush.height() + 4 - camY);
+            }
         }
     }
 
@@ -137,6 +196,9 @@ public final class TileRenderer {
 
     /** Choix fixe par colonne : le décor ne change pas d'une image à l'autre. */
     private static DecorAtlas.Region plantFor(int col) {
+        if (col % 31 == 19) {
+            return DecorAtlas.LEAVES;
+        }
         if (col % 7 == 2) {
             return DecorAtlas.GRASS_TUFT;
         }

@@ -14,6 +14,7 @@ public final class DecorAtlas {
     public static final String TILES = "/tiles/forest/tiles.png";
     public static final String ROCKS = "/tiles/forest/rocks.png";
     public static final String TREES = "/tiles/forest/trees.png";
+    public static final String HIVE_SHEET = "/tiles/forest/hive.png";
     public static final String SKY = "/tiles/forest/sky.png";
     public static final String FOREST = "/tiles/forest/forest.png";
 
@@ -38,6 +39,17 @@ public final class DecorAtlas {
     public static final Region SKY_LAYER = new Region(0, 0, 480, 272);
     public static final Region FOREST_FAR = new Region(464, 0, 96, 256);
     public static final Region FOREST_NEAR = new Region(112, 0, 96, 256);
+
+    public static final Region HIVE_BIG = new Region(192, 104, 32, 39);
+    public static final Region HIVE_SMALL = new Region(192, 42, 16, 21);
+    public static final Region FLOWERS = new Region(274, 272, 13, 32);
+    public static final Region BIG_MUSHROOM = new Region(257, 247, 30, 25);
+    public static final Region CHEST = new Region(289, 277, 30, 27);
+    public static final Region LEAVES = new Region(320, 359, 32, 25);
+    public static final Region BUSH = new Region(274, 5, 124, 43);
+    /** Épines noires et goutte de miel, dans la planche des ruches. */
+    public static final Region THORNS = new Region(0, 164, 16, 12);
+    public static final Region HONEY_DRIP = new Region(113, 32, 14, 13);
 
     private static final int TILE = 16;
 
@@ -112,11 +124,64 @@ public final class DecorAtlas {
         return pieces;
     }
 
+    /** Morceaux d'un bloc de miel : bords arrondis là où il n'y a pas de voisin. */
+    public static List<Piece> honey(Level level, int col, int row) {
+        boolean top = level.getTile(col, row - 1) != TileType.HONEY;
+        boolean left = !isGround(level, col - 1, row);
+        boolean right = !isGround(level, col + 1, row);
+        // Un bloc isolé en largeur est arrondi aussi en bas, sinon il ressemble à une porte.
+        boolean bottom = !isGround(level, col, row + 1) || (top && left && right);
+
+        int[][] columns;
+        if (left && right) {
+            columns = new int[][] {{0, 8, 0}, {72, 8, 8}};
+        } else if (left) {
+            columns = new int[][] {{0, TILE, 0}};
+        } else if (right) {
+            columns = new int[][] {{64, TILE, 0}};
+        } else {
+            columns = new int[][] {{TILE + TILE * Math.floorMod(col, 3), TILE, 0}};
+        }
+
+        int[][] rows;
+        if (top && bottom) {
+            rows = new int[][] {{12, 8, 0}, {56, 8, 8}};
+        } else if (top) {
+            rows = new int[][] {{12, TILE, 0}};
+        } else if (bottom) {
+            rows = new int[][] {{48, TILE, 0}};
+        } else {
+            rows = new int[][] {{28, TILE, 0}};
+        }
+
+        List<Piece> pieces = new ArrayList<>(columns.length * rows.length);
+        for (int[] r : rows) {
+            for (int[] c : columns) {
+                pieces.add(new Piece(new Region(c[0], r[0], c[1], r[1]), c[2], r[2]));
+            }
+        }
+        return pieces;
+    }
+
+    /** Pierre taillée : motif de 3 x 2 cases de la planche. */
+    public static Region brick(int col, int row) {
+        return new Region(160 + TILE * Math.floorMod(col, 3), 192 + TILE * Math.floorMod(row, 2), TILE, TILE);
+    }
+
+    /** Branche : deux extrémités et une partie centrale répétée. */
+    public static Piece branch(Level level, int col, int row) {
+        boolean left = level.getTile(col - 1, row) != TileType.BRANCH;
+        boolean right = level.getTile(col + 1, row) != TileType.BRANCH;
+        int sx = left ? 164 : right ? 223 : 188 + TILE * Math.floorMod(col, 2);
+        return new Piece(new Region(sx, 171, TILE, TILE), 0, -2);
+    }
+
     /** Sous le niveau et sur les côtés, le sol continue : pas de bord dessiné au cadre du monde. */
     private static boolean isGround(Level level, int col, int row) {
         if (col < 0 || col >= level.getWidthTiles() || row >= level.getHeightTiles()) {
             return true;
         }
-        return level.getTile(col, row) == TileType.SOLID;
+        TileType type = level.getTile(col, row);
+        return type == TileType.SOLID || type == TileType.HONEY || type == TileType.BRICK;
     }
 }

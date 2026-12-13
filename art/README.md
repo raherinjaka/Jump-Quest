@@ -15,3 +15,5 @@ Copies utilisées dans `src/main/resources/tiles/forest/` :
 | `trees.png` | `Trees/Green-Tree.png` |
 | `sky.png` | `Background/Background.png` |
 | `forest.png` | `Trees/Background.png` |
+| `hive.png` | `Assets/Hive.png` |
+| `../../sprites/bee.png` | `Mob/Small Bee/` : vol, attaque et coup reçu, assemblés en 3 lignes |

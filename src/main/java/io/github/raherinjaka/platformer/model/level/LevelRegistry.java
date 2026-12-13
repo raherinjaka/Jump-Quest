@@ -12,7 +12,7 @@ public final class LevelRegistry {
     private static final List<LevelDescriptor> LEVELS = List.of(
             new LevelDescriptor(
                     "level_01",
-                    "Plaine des Premiers Sauts",
+                    "La Forêt des Ruches",
                     300,
                     "/levels/level_01.txt"));
 

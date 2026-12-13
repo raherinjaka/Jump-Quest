@@ -4,6 +4,8 @@ import io.github.raherinjaka.platformer.model.Player;
 import io.github.raherinjaka.platformer.model.level.Level;
 import io.github.raherinjaka.platformer.model.level.TileType;
 import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Moteur physique AABB à résolution séparée axe X puis axe Y contre la grille de tuiles.
@@ -55,6 +57,13 @@ public final class PhysicsEngine {
         return StepOutcome.NONE;
     }
 
+    /** Collision d'un décor plus grand que sa case, en pixels monde. */
+    private record Box(double left, double top, double right, double bottom) {
+        boolean overlapsX(double fromX, double toX) {
+            return fromX < right - EPSILON && toX > left + EPSILON;
+        }
+    }
+
     private void resolveHorizontal(Player player, Level level, double dt) {
         int tileSize = level.getTileSize();
         double currentX = player.getX();
@@ -86,7 +95,31 @@ public final class PhysicsEngine {
             }
         }
 
-        player.setX(nextX);
+        player.setX(clampAgainstBoxes(player, level, currentX, nextX));
+    }
+
+    /** Arrête le joueur au bord des boîtes qui débordent sur les cases voisines. */
+    private double clampAgainstBoxes(Player player, Level level, double currentX, double nextX) {
+        double top = player.getY();
+        double bottom = top + player.getHeight();
+        double width = player.getWidth();
+        double result = nextX;
+        for (Box box : boxesNear(level, Math.min(currentX, nextX), top,
+                Math.max(currentX, nextX) + width, bottom)) {
+            if (bottom <= box.top() + EPSILON || top >= box.bottom() - EPSILON) {
+                continue;
+            }
+            if (result > currentX && currentX + width <= box.left() + EPSILON
+                    && result + width > box.left()) {
+                result = box.left() - width;
+                player.setVx(0.0);
+            } else if (result < currentX && currentX >= box.right() - EPSILON
+                    && result < box.right()) {
+                result = box.right();
+                player.setVx(0.0);
+            }
+        }
+        return result;
     }
 
     private boolean resolveVertical(Player player, Level level, double dt) {
@@ -94,36 +127,77 @@ public final class PhysicsEngine {
         double currentY = player.getY();
         double prevBottom = currentY + player.getHeight();
         double nextY = currentY + player.getVy() * dt;
+        double fromX = player.getX();
+        double toX = fromX + player.getWidth();
 
-        int leftCol = toTileIndex(player.getX(), tileSize);
-        int rightCol = toTileIndex(player.getX() + player.getWidth() - EPSILON, tileSize);
+        int leftCol = toTileIndex(fromX, tileSize);
+        int rightCol = toTileIndex(toX - EPSILON, tileSize);
 
         if (player.getVy() >= 0.0) {
+            double landing = Double.POSITIVE_INFINITY;
             int startRow = toTileIndex(prevBottom - EPSILON, tileSize);
             int endRow = toTileIndex(nextY + player.getHeight() - EPSILON, tileSize);
             for (int row = startRow; row <= endRow; row++) {
                 double tileTop = row * (double) tileSize;
                 if (hasSupportingTileInRow(level, row, leftCol, rightCol, prevBottom, tileTop)) {
-                    player.setY(tileTop - player.getHeight());
-                    player.setVy(0.0);
-                    return true;
+                    landing = tileTop;
+                    break;
                 }
+            }
+            for (Box box : boxesNear(level, fromX, currentY, toX, nextY + player.getHeight())) {
+                if (box.overlapsX(fromX, toX) && prevBottom <= box.top() + EPSILON
+                        && nextY + player.getHeight() >= box.top()) {
+                    landing = Math.min(landing, box.top());
+                }
+            }
+            if (landing < Double.POSITIVE_INFINITY) {
+                player.setY(landing - player.getHeight());
+                player.setVy(0.0);
+                return true;
             }
             player.setY(nextY);
             return false;
         }
 
+        double ceiling = Double.NEGATIVE_INFINITY;
         int startRow = toTileIndex(currentY, tileSize);
         int endRow = toTileIndex(nextY, tileSize);
         for (int row = startRow; row >= endRow; row--) {
             if (hasSolidInRow(level, row, leftCol, rightCol)) {
-                player.setY((row + 1) * (double) tileSize);
-                player.setVy(0.0);
-                return false;
+                ceiling = (row + 1) * (double) tileSize;
+                break;
             }
+        }
+        for (Box box : boxesNear(level, fromX, nextY, toX, prevBottom)) {
+            if (box.overlapsX(fromX, toX) && currentY >= box.bottom() - EPSILON
+                    && nextY < box.bottom()) {
+                ceiling = Math.max(ceiling, box.bottom());
+            }
+        }
+        if (ceiling > Double.NEGATIVE_INFINITY) {
+            player.setY(ceiling);
+            player.setVy(0.0);
+            return false;
         }
         player.setY(nextY);
         return false;
+    }
+
+    /** Boîtes des décors proches du rectangle donné (une case de marge suffit à leur taille). */
+    private List<Box> boxesNear(Level level, double left, double top, double right, double bottom) {
+        int size = level.getTileSize();
+        List<Box> boxes = new ArrayList<>();
+        for (int row = toTileIndex(top, size) - 1; row <= toTileIndex(bottom, size) + 1; row++) {
+            for (int col = toTileIndex(left, size) - 1; col <= toTileIndex(right, size) + 1; col++) {
+                TileType tile = level.getTile(col, row);
+                if (tile.hasCustomBox()) {
+                    double x = col * size + (size - tile.getBoxWidth()) / 2.0;
+                    double floor = (row + 1) * (double) size;
+                    boxes.add(new Box(x, floor - tile.getBoxHeight(), x + tile.getBoxWidth(), floor));
+                }
+            }
+        }
+        return boxes;
     }
 
     private boolean hasSolidInColumn(Level level, int col, int topRow, int bottomRow) {

@@ -37,6 +37,13 @@ class DecorAtlasTest {
                 DecorAtlas.GRASS_TUFT, DecorAtlas.MUSHROOM, DecorAtlas.MUSHROOM_SMALL)) {
             assertInside(tiles, r);
         }
+        for (DecorAtlas.Region r : List.of(DecorAtlas.HIVE_BIG, DecorAtlas.HIVE_SMALL, DecorAtlas.FLOWERS,
+                DecorAtlas.BIG_MUSHROOM, DecorAtlas.CHEST, DecorAtlas.LEAVES, DecorAtlas.BUSH,
+                DecorAtlas.brick(2, 1))) {
+            assertInside(tiles, r);
+        }
+        assertInside(image(DecorAtlas.HIVE_SHEET), DecorAtlas.THORNS);
+        assertInside(image(DecorAtlas.HIVE_SHEET), DecorAtlas.HONEY_DRIP);
         assertInside(image(DecorAtlas.ROCKS), DecorAtlas.ROCK);
         assertInside(image(DecorAtlas.TREES), DecorAtlas.TREE_MEDIUM);
         assertInside(image(DecorAtlas.TREES), DecorAtlas.TREE_SMALL);
@@ -48,19 +55,23 @@ class DecorAtlasTest {
     @Test
     void everyGroundAndPlankCellOfTheLevelCoversItsWholeTile() throws IOException {
         BufferedImage tiles = image(DecorAtlas.TILES);
+        BufferedImage hive = image(DecorAtlas.HIVE_SHEET);
         Level level = new TextLevelLoader(16).load(LevelRegistry.defaultLevel());
         for (int row = 0; row < level.getHeightTiles(); row++) {
             for (int col = 0; col < level.getWidthTiles(); col++) {
                 TileType type = level.getTile(col, row);
-                if (type != TileType.SOLID && type != TileType.PLATFORM) {
+                if (type != TileType.SOLID && type != TileType.PLATFORM && type != TileType.HONEY) {
                     continue;
                 }
-                List<DecorAtlas.Piece> pieces = type == TileType.SOLID
-                        ? DecorAtlas.ground(level, col, row)
-                        : DecorAtlas.plank(level, col, row);
+                List<DecorAtlas.Piece> pieces = switch (type) {
+                    case SOLID -> DecorAtlas.ground(level, col, row);
+                    case HONEY -> DecorAtlas.honey(level, col, row);
+                    default -> DecorAtlas.plank(level, col, row);
+                };
+                BufferedImage sheet = type == TileType.HONEY ? hive : tiles;
                 boolean[][] covered = new boolean[16][16];
                 for (DecorAtlas.Piece piece : pieces) {
-                    assertInside(tiles, piece.source());
+                    assertInside(sheet, piece.source());
                     for (int y = Math.max(0, piece.dy());
                             y < Math.min(16, piece.dy() + piece.source().height()); y++) {
                         for (int x = Math.max(0, piece.dx());

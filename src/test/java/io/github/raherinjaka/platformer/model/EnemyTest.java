@@ -108,9 +108,9 @@ class EnemyTest {
     }
 
     @Test
-    void defaultLevelHasEightGoblins() throws IOException {
+    void defaultLevelHasNineGoblins() throws IOException {
         Level level = new TextLevelLoader(16).load(LevelRegistry.defaultLevel());
-        assertEquals(8, countSpawns(level, EnemyType.GOBLIN));
+        assertEquals(9, countSpawns(level, EnemyType.GOBLIN));
     }
 
     // ----- Saut des obstacles -----

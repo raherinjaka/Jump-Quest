@@ -10,20 +10,54 @@ public enum TileType {
     HAZARD('^', false, false, true, false),
     FINISH('F', false, false, false, true),
     ROCK('R', true, false, false, false),
-    BARREL('B', true, false, false, false);
+    BARREL('B', true, false, false, false),
+    /** Bloc de miel (zone des ruches). */
+    HONEY('M', true, false, false, false),
+    /** Bloc de pierre taillée (ruines). */
+    BRICK('N', true, false, false, false),
+    /** Branche : on la traverse par-dessous et on atterrit dessus. */
+    BRANCH('~', false, true, false, false),
+
+    // Décors sans collision, placés à la main dans le fichier niveau.
+    HIVE('H', false, false, false, false),
+    SMALL_HIVE('h', false, false, false, false),
+    FLOWERS('Y', false, false, false, false),
+    BIG_MUSHROOM('U', true, false, false, false, 22, 24),
+    CHEST('K', true, false, false, false, 28, 26);
 
     private final char symbol;
     private final boolean solid;
     private final boolean oneWayPlatform;
     private final boolean hazard;
     private final boolean finishLine;
+    private final int boxWidth;
+    private final int boxHeight;
 
     TileType(char symbol, boolean solid, boolean oneWayPlatform, boolean hazard, boolean finishLine) {
+        this(symbol, solid, oneWayPlatform, hazard, finishLine, 0, 0);
+    }
+
+    TileType(char symbol, boolean solid, boolean oneWayPlatform, boolean hazard, boolean finishLine, int boxWidth, int boxHeight)
+    {
         this.symbol = symbol;
         this.solid = solid;
         this.oneWayPlatform = oneWayPlatform;
         this.hazard = hazard;
         this.finishLine = finishLine;
+        this.boxWidth = boxWidth;
+        this.boxHeight = boxHeight;
+    }
+
+    public boolean hasCustomBox() {
+        return boxWidth > 0 && boxHeight > 0;
+    }
+
+    public int getBoxWidth() {
+        return boxWidth;
+    }
+
+    public int getBoxHeight() {
+        return boxHeight;
     }
 
     public char getSymbol() {

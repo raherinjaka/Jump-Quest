@@ -14,7 +14,9 @@ import java.util.Objects;
  * Chargeur de niveaux au format texte grille (.txt).
  *
  * <p>Symboles reconnus : '.' vide, '#' solide, '=' plateforme traversable,
- * '^' pique, 'R' rocher, 'B' tonneau, 'C' pièce, 'G' gobelin, 'S' point de départ (unique), 'F' ligne d'arrivée.
+ * '^' pique, 'R' rocher, 'B' jarre, 'M' miel, 'N' pierre, '~' branche, 'C' pièce, 'G' gobelin,
+ * 'A' abeille, 'S' point de départ (unique), 'F' ligne d'arrivée.
+ * Décors sans collision : 'H' grande ruche, 'h' petite ruche, 'Y' fleurs, 'U' champignon, 'K' coffre.
  * Les lignes commençant par ';' sont des commentaires.
  */
 public final class TextLevelLoader implements LevelLoader {

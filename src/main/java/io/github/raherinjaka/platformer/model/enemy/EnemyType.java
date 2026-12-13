@@ -16,13 +16,12 @@ public enum EnemyType {
     		new Attack(8.0, 8.0, 0.20, 0.40, 0.90)),
 
     /**
-     * Ennemi B : papillon qui plane en allers-retours ondulés autour de sa case. Deux coups
+     * Ennemi B : abeille qui plane en allers-retours ondulés autour de sa case. Deux coups
      * (saut dessus ou flèche) pour l'abattre. Quand le joueur est à moins de 10 px sur le côté
-     * et à sa hauteur, il s'arrête, se tourne vers lui et lance son trait (ligne 2 de la
-     * planche, 8 frames) ; le coup part sur la 5e frame et retire 1 vie si le joueur est encore
-     * à portée.
+     * et à sa hauteur, elle s'arrête, se tourne vers lui et pique ; le coup part à mi-animation
+     * et retire 1 vie si le joueur est encore à portée.
      */
-    BUTTERFLY('P', 18, 12, 28.0, 2, 2, new FlyerOrToughBehavior(),
+    BEE('A', 16, 16, 28.0, 2, 2, new FlyerOrToughBehavior(),
             new Attack(10.0, 10.0, 0.28, 0.56, 1.00));
 
     /**
