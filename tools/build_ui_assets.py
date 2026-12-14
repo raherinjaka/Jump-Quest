@@ -83,22 +83,14 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 # Panneaux (tailles natives = pixels écran / 3).
 parchment = crop(0, 0, 64, 64)
-save(nine_slice(parchment, 5, 130, 150), "panel_home.png")
-save(nine_slice(parchment, 5, 130, 130), "panel_pause.png")
-save(nine_slice(parchment, 5, 140, 144), "panel_end.png")
+save(nine_slice(parchment, 5, 130, 70), "panel_home.png")
+save(nine_slice(parchment, 5, 100, 54), "panel_pause.png")
+save(nine_slice(parchment, 5, 140, 92), "panel_end.png")
+save(nine_slice(parchment, 5, 300, 170), "panel_options.png")
 save(nine_slice(crop(16, 224, 48, 48), 6, 140, 36), "plank_title.png")
 save(nine_slice(crop(323, 203, 26, 26), 5, 110, 16), "field.png")
-
-# Boutons 90 x 26 : vert (principal), marron (secondaire), rouge (quitter).
-for name, y in (("red", 11), ("green", 107), ("brown", 203)):
-    base = three_slice(crop(243, y, 58, 26), 6, 90)
-    save(base, f"btn_{name}.png")
-    save(shade(base, 1.18), f"btn_{name}_hover.png")
-    save(shade(base, 0.8), f"btn_{name}_pressed.png")
-save(gray(three_slice(crop(243, 203, 58, 26), 6, 90)), "btn_disabled.png")
 
 # Icônes.
 save(crop(50, 194, 12, 11), "icon_trophy.png", 4)
 save(crop(4, 259, 8, 10), "icon_skull.png", 4)
-save(crop(35, 210, 10, 11), "icon_player.png")
 print("Images écrites dans", OUT)

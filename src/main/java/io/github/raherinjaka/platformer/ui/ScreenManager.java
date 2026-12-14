@@ -63,6 +63,20 @@ public final class ScreenManager {
         return new Screen<>(view, controller);
     }
 
+    /**
+     * Adresse de la feuille de style du jeu, à ajouter aussi à la {@code Scene} : les info-bulles
+     * (Tooltip) sont des fenêtres à part et ne reçoivent pas les styles posés sur un écran.
+     *
+     * @throws IOException si la feuille de style est introuvable
+     */
+    public static String themeStylesheet() throws IOException {
+        URL css = ScreenManager.class.getResource(THEME_CSS);
+        if (css == null) {
+            throw new IOException("Feuille de style introuvable : " + THEME_CSS);
+        }
+        return css.toExternalForm();
+    }
+
     private static void ensureFontLoaded() throws IOException {
         if (fontLoaded) {
             return;

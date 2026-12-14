@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+           fx:controller="io.github.raherinjaka.platformer.ui.OptionsController"
+           styleClass="screen-root">
+    <VBox alignment="TOP_LEFT" spacing="14" styleClass="panel-options"
+          prefWidth="900" prefHeight="510"
+          minWidth="-Infinity" minHeight="-Infinity"
+          maxWidth="-Infinity" maxHeight="-Infinity">
+        <HBox alignment="CENTER_LEFT" spacing="18">
+            <Button onAction="#handleBack" styleClass="icon-button, ib-back">
+                <tooltip><Tooltip text="Retour"/></tooltip>
+            </Button>
+            <Label text="OPTIONS" styleClass="title"/>
+        </HBox>
+        <VBox spacing="10">
+            <HBox alignment="CENTER_LEFT" spacing="18">
+                <ToggleButton fx:id="muteMusicButton" styleClass="icon-button, ib-speaker">
+                    <tooltip><Tooltip text="Musique"/></tooltip>
+                </ToggleButton>
+                <Slider fx:id="musicSlider" min="0" max="100" value="70" prefWidth="620"/>
+            </HBox>
+            <HBox alignment="CENTER_LEFT" spacing="18">
+                <ToggleButton fx:id="muteEffectsButton" styleClass="icon-button, ib-headphones">
+                    <tooltip><Tooltip text="Effets sonores"/></tooltip>
+                </ToggleButton>
+                <Slider fx:id="effectsSlider" min="0" max="100" value="70" prefWidth="620"/>
+            </HBox>
+            <HBox alignment="CENTER_LEFT" spacing="18">
+                <Label text="LANGUE" styleClass="info" prefWidth="132"/>
+                <ToggleButton fx:id="frenchButton" text="FR" styleClass="lang-button"/>
+                <ToggleButton fx:id="englishButton" text="EN" styleClass="lang-button"/>
+            </HBox>
+        </VBox>
+        <Label text="CRÉDITS" styleClass="info-strong"/>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="credits-scroll"
+                    prefHeight="180" minHeight="-Infinity" maxHeight="-Infinity">
+            <Label fx:id="creditsLabel" wrapText="true" styleClass="credits-text"/>
+        </ScrollPane>
+    </VBox>
+</StackPane>

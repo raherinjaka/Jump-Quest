@@ -1,0 +1,21 @@
+JUMP QUEST
+Projet de cours IHM : jeu de plateforme 2D en Java et JavaFX.
+
+GRAPHISMES
+Legacy Fantasy - High Forest 2.3
+Anokolisa - licence CC0
+
+Pixel Art Parallax Background
+OlegKrylov - licence CC BY 4.0
+opengameart.org/content/pixel-art-parallax-background
+
+Boutons de l'interface
+[A COMPLETER : auteur, licence et lien]
+
+POLICE
+Press Start 2P
+The Press Start 2P Project Authors
+Licence SIL Open Font 1.1
+
+OUTILS
+OpenJFX (JavaFX), SQLite JDBC (Xerial), JUnit 5

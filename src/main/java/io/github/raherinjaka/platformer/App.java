@@ -14,6 +14,8 @@ import io.github.raherinjaka.platformer.model.level.TextLevelLoader;
 import io.github.raherinjaka.platformer.render.WorldRenderer;
 import io.github.raherinjaka.platformer.ui.EndGameController;
 import io.github.raherinjaka.platformer.ui.HomeController;
+import io.github.raherinjaka.platformer.ui.OptionsController;
+import io.github.raherinjaka.platformer.ui.ParallaxBackground;
 import io.github.raherinjaka.platformer.ui.PauseController;
 import io.github.raherinjaka.platformer.ui.ScreenManager;
 import java.io.IOException;
@@ -28,10 +30,10 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 /**
- * Fenêtre principale. Le jeu est dessiné sur un Canvas ; l'accueil, la pause et la fin de
- * partie sont des écrans FXML affichés par-dessus dans un {@link StackPane}.
+ * Fenêtre principale. Du fond vers l'avant : le décor animé des menus, le Canvas du jeu, puis
+ * l'écran FXML affiché (accueil, options, pause ou fin de partie).
  *
- * <p>Flux : accueil -> partie -> pause / fin de partie -> accueil ou nouvelle partie.
+ * <p>Flux : accueil (-> options) -> partie -> pause / fin de partie -> accueil ou nouvelle partie.
  */
 public final class App extends Application {
 
@@ -40,29 +42,40 @@ public final class App extends Application {
     private InputHandler input;
     private WorldRenderer renderer;
     private Camera camera;
+    private ParallaxBackground menuBackground;
+    private Canvas canvas;
     private ScreenManager screens;
     private ScreenManager.Screen<HomeController> homeScreen;
+    private ScreenManager.Screen<OptionsController> optionsScreen;
     private ScreenManager.Screen<PauseController> pauseScreen;
     private ScreenManager.Screen<EndGameController> endScreen;
     private String lastPlayerName = "";
+    private boolean optionsOpen;
     private boolean endScreenShown;
 
     @Override
     public void start(Stage stage) {
+        String theme;
         try {
             level = new TextLevelLoader(GameConfig.TILE_SIZE).load(LevelRegistry.defaultLevel());
             homeScreen = ScreenManager.load("/fxml/home.fxml");
+            optionsScreen = ScreenManager.load("/fxml/options.fxml");
             pauseScreen = ScreenManager.load("/fxml/pause.fxml");
             endScreen = ScreenManager.load("/fxml/endgame.fxml");
+            theme = ScreenManager.themeStylesheet();
+            menuBackground = new ParallaxBackground(
+                    GameConfig.WINDOW_WIDTH, GameConfig.WINDOW_HEIGHT);
         } catch (IOException | RuntimeException e) {
             showStartupError("Impossible de charger une ressource du jeu", e);
             return;
         }
 
-        Canvas canvas = new Canvas(GameConfig.WINDOW_WIDTH, GameConfig.WINDOW_HEIGHT);
+        canvas = new Canvas(GameConfig.WINDOW_WIDTH, GameConfig.WINDOW_HEIGHT);
         GraphicsContext gc = canvas.getGraphicsContext2D();
-        StackPane root = new StackPane(canvas);
+        StackPane root = new StackPane(menuBackground, canvas);
         Scene scene = new Scene(root, GameConfig.WINDOW_WIDTH, GameConfig.WINDOW_HEIGHT);
+        // Aussi sur la scène : les info-bulles sont des fenêtres séparées des écrans.
+        scene.getStylesheets().add(theme);
 
         screens = new ScreenManager(root);
         input = new InputHandler(scene);
@@ -73,7 +86,8 @@ public final class App extends Application {
                 level.getWidthPixels(),
                 level.getHeightPixels());
 
-        homeScreen.controller().setActions(this::startGame, Platform::exit);
+        homeScreen.controller().setActions(this::startGame, this::openOptions, Platform::exit);
+        optionsScreen.controller().setActions(this::closeOptions);
         pauseScreen.controller().setActions(this::resumeGame, this::restartGame, this::backToMenu);
         endScreen.controller().setActions(this::restartGame, this::backToMenu);
 
@@ -96,7 +110,11 @@ public final class App extends Application {
 
     /** Un pas de 1/60 s : la pause se gère ici, car la boucle continue de tourner pendant l'arrêt. */
     private void tick(double dt) {
-        if (session != null) {
+        if (session == null) {
+            if (optionsOpen && input.isJustPressed(KeyCode.ESCAPE)) {
+                closeOptions();
+            }
+        } else {
             if (input.isJustPressed(KeyCode.ESCAPE)) {
                 togglePause();
             }
@@ -127,6 +145,17 @@ public final class App extends Application {
         renderer.render(gc, session.getWorld(), camera, paused ? 1.0 : alpha);
     }
 
+    /** Affiche le décor des menus ou le jeu, jamais les deux. */
+    private void showMenuBackground(boolean menu) {
+        menuBackground.setVisible(menu);
+        canvas.setVisible(!menu);
+        if (menu) {
+            menuBackground.start();
+        } else {
+            menuBackground.stop();
+        }
+    }
+
     /** Lance une nouvelle partie depuis l'accueil avec le nom saisi. */
     private void startGame(PlayerName playerName) {
         lastPlayerName = playerName.value();
@@ -144,6 +173,7 @@ public final class App extends Application {
         renderer.resetAnimations();
         Player player = session.getWorld().getPlayer();
         camera.snapTo(player.getCenterX(), player.getCenterY());
+        showMenuBackground(false);
         screens.hide();
         endScreenShown = false;
         input.clear();
@@ -153,11 +183,24 @@ public final class App extends Application {
     private void backToMenu() {
         session = null;
         endScreenShown = false;
+        optionsOpen = false;
+        showMenuBackground(true);
         screens.show(homeScreen);
         homeScreen.controller().prepare(lastPlayerName);
         if (input != null) {
             input.clear();
         }
+    }
+
+    private void openOptions() {
+        optionsOpen = true;
+        screens.show(optionsScreen);
+    }
+
+    private void closeOptions() {
+        optionsOpen = false;
+        screens.show(homeScreen);
+        homeScreen.controller().focusName();
     }
 
     private void togglePause() {
