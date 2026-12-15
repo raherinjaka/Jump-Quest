@@ -1,5 +1,6 @@
 package io.github.raherinjaka.platformer.ui;
 
+import io.github.raherinjaka.platformer.audio.AudioSettings;
 import io.github.raherinjaka.platformer.persistence.BestScore;
 import java.io.IOException;
 import java.io.InputStream;
@@ -7,6 +8,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
@@ -17,11 +19,10 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 
 /**
- * Écran des options : réglages provisoires et crédits.
+ * Écran des options : réglages du son, langue et crédits.
  *
- * <p>En haut : le meilleur score (nom du joueur et score). Les réglages (musique, effets, langue)
- * ne sont pas encore reliés au jeu : l'audio arrive à l'étape 8 et la traduction n'est pas
- * prévue. Les crédits sont lus dans {@code /credits.txt}.
+ * <p>En haut : le meilleur score (nom du joueur et score). Les boutons de langue ne sont pas
+ * reliés au jeu : la traduction n'est pas prévue. Les crédits sont lus dans {@code /credits.txt}.
  */
 public final class OptionsController {
 
@@ -49,6 +50,7 @@ public final class OptionsController {
     private Label creditsLabel;
 
     private Runnable backAction = () -> { };
+    private Consumer<AudioSettings> audioListener = settings -> { };
 
     @FXML
     private void initialize() {
@@ -72,9 +74,35 @@ public final class OptionsController {
             }
         });
 
+        musicSlider.valueProperty().addListener((obs, previous, current) -> notifyAudioChange());
+        effectsSlider.valueProperty().addListener((obs, previous, current) -> notifyAudioChange());
+        muteMusicButton.selectedProperty()
+                .addListener((obs, previous, current) -> notifyAudioChange());
+        muteEffectsButton.selectedProperty()
+                .addListener((obs, previous, current) -> notifyAudioChange());
         musicSlider.disableProperty().bind(muteMusicButton.selectedProperty());
         effectsSlider.disableProperty().bind(muteEffectsButton.selectedProperty());
         creditsLabel.setText(loadCredits());
+    }
+
+    /** Place les curseurs sur les réglages enregistrés, puis signale chaque changement. */
+    public void showAudioSettings(AudioSettings settings, Consumer<AudioSettings> listener) {
+        Objects.requireNonNull(settings, "settings requis");
+        Objects.requireNonNull(listener, "listener requis");
+        audioListener = ignored -> { };
+        musicSlider.setValue(settings.musicVolume() * 100.0);
+        effectsSlider.setValue(settings.effectsVolume() * 100.0);
+        muteMusicButton.setSelected(settings.musicMuted());
+        muteEffectsButton.setSelected(settings.effectsMuted());
+        audioListener = listener;
+    }
+
+    private void notifyAudioChange() {
+        audioListener.accept(new AudioSettings(
+                musicSlider.getValue() / 100.0,
+                effectsSlider.getValue() / 100.0,
+                muteMusicButton.isSelected(),
+                muteEffectsButton.isSelected()));
     }
 
     private static String loadCredits() {

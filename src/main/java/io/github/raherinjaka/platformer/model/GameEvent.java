@@ -22,6 +22,8 @@ public record GameEvent(Type type, double x, double y, int value) {
         /** {@code x, y} : milieu des pieds de l'ennemi à l'instant du coup (touche ou non). */
         ENEMY_ATTACK,
         /** {@code x, y} : milieu des pieds de l'ennemi ; coup encaissé sans que l'ennemi meure. */
-        ENEMY_HIT
+        ENEMY_HIT,
+        /** Ligne d'arrivée atteinte. */
+        WIN
     }
 }

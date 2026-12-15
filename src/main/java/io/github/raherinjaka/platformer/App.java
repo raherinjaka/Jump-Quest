@@ -1,5 +1,10 @@
 package io.github.raherinjaka.platformer;
 
+import io.github.raherinjaka.platformer.audio.AudioManager;
+import io.github.raherinjaka.platformer.audio.AudioSettings;
+import io.github.raherinjaka.platformer.audio.AudioSettingsStore;
+import io.github.raherinjaka.platformer.audio.EventSounds;
+import io.github.raherinjaka.platformer.audio.SoundEffect;
 import io.github.raherinjaka.platformer.engine.Camera;
 import io.github.raherinjaka.platformer.engine.GameLoop;
 import io.github.raherinjaka.platformer.engine.GameSession;
@@ -25,10 +30,12 @@ import java.io.IOException;
 import java.util.Optional;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.event.ActionEvent;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
@@ -54,6 +61,10 @@ public final class App extends Application {
     private ScreenManager.Screen<PauseController> pauseScreen;
     private ScreenManager.Screen<EndGameController> endScreen;
     private ScoreRepository scores;
+    private AudioManager audio;
+    private AudioSettingsStore audioStore;
+    private AudioSettings audioSettings;
+    private AudioSettings savedAudioSettings;
     private String lastPlayerName = "";
     private boolean optionsOpen;
     private boolean endScreenShown;
@@ -78,12 +89,25 @@ public final class App extends Application {
         // Aucun accès disque ici : la base est créée par son propre thread au premier usage.
         scores = new ScoreRepository(new DatabaseManager(DatabaseManager.defaultFile()));
 
+        audioStore = new AudioSettingsStore(AudioSettingsStore.defaultFile());
+        audioSettings = audioStore.load();
+        savedAudioSettings = audioSettings;
+        audio = new AudioManager(audioSettings);
+
         canvas = new Canvas(GameConfig.WINDOW_WIDTH, GameConfig.WINDOW_HEIGHT);
         GraphicsContext gc = canvas.getGraphicsContext2D();
         StackPane root = new StackPane(menuBackground, canvas);
         Scene scene = new Scene(root, GameConfig.WINDOW_WIDTH, GameConfig.WINDOW_HEIGHT);
         // Aussi sur la scène : les info-bulles sont des fenêtres séparées des écrans.
         scene.getStylesheets().add(theme);
+
+        // Clic de tous les boutons. En remontée (handler et non filtre) : le son part après
+        // l'action du bouton, qui peut couper les sons en cours.
+        root.addEventHandler(ActionEvent.ACTION, event -> {
+            if (event.getTarget() instanceof ButtonBase) {
+                audio.play(SoundEffect.CLICK);
+            }
+        });
 
         screens = new ScreenManager(root);
         input = new InputHandler(scene);
@@ -96,6 +120,7 @@ public final class App extends Application {
 
         homeScreen.controller().setActions(this::startGame, this::openOptions, Platform::exit);
         optionsScreen.controller().setActions(this::closeOptions);
+        optionsScreen.controller().showAudioSettings(audioSettings, this::changeAudioSettings);
         pauseScreen.controller().setActions(this::resumeGame, this::restartGame, this::backToMenu);
         endScreen.controller().setActions(this::restartGame, this::backToMenu);
 
@@ -134,6 +159,7 @@ public final class App extends Application {
                         input.isJustPressed(KeyCode.SPACE),
                         input.isJustPressed(KeyCode.X));
                 World world = session.getWorld();
+                EventSounds.soundsFor(world.getEvents()).forEach(audio::play);
                 renderer.updateAnimations(world, dt);
                 updateCamera(world, dt);
 
@@ -183,6 +209,8 @@ public final class App extends Application {
         camera.snapTo(player.getCenterX(), player.getCenterY());
         showMenuBackground(false);
         screens.hide();
+        audio.stopEffects();
+        audio.stopMenuMusic();
         endScreenShown = false;
         input.clear();
     }
@@ -193,6 +221,8 @@ public final class App extends Application {
         endScreenShown = false;
         optionsOpen = false;
         showMenuBackground(true);
+        audio.stopEffects();
+        audio.startMenuMusic();
         screens.show(homeScreen);
         homeScreen.controller().prepare(lastPlayerName);
         if (input != null) {
@@ -233,12 +263,35 @@ public final class App extends Application {
         if (scores != null) {
             scores.close();
         }
+        if (audio != null) {
+            saveAudioSettings();
+            audio.close();
+        }
     }
 
     private void closeOptions() {
         optionsOpen = false;
         screens.show(homeScreen);
         homeScreen.controller().focusName();
+        saveAudioSettings();
+    }
+
+    private void changeAudioSettings(AudioSettings settings) {
+        audioSettings = settings;
+        audio.apply(settings);
+    }
+
+    /** Écrit les réglages seulement s'ils ont changé (quelques octets, sans effet sur le jeu). */
+    private void saveAudioSettings() {
+        if (audioSettings.equals(savedAudioSettings)) {
+            return;
+        }
+        try {
+            audioStore.save(audioSettings);
+            savedAudioSettings = audioSettings;
+        } catch (IOException e) {
+            System.err.println("Réglages non enregistrés : " + e);
+        }
     }
 
     private void togglePause() {

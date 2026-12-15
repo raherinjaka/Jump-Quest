@@ -119,6 +119,7 @@ public final class World {
         collectCoins();
         if (step == PhysicsEngine.StepOutcome.REACHED_FINISH) {
             outcome = GameOutcome.WIN;
+            emit(GameEvent.Type.WIN, player.getX(), player.getY());
         } else if (shootPressed && player.tryShoot()) {
             spawnArrow();
         }

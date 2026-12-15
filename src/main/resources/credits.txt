@@ -12,6 +12,14 @@ opengameart.org/content/pixel-art-parallax-background
 Boutons de l'interface
 [A COMPLETER : auteur, licence et lien]
 
+BRUITAGES
+@Shades
+soundcloud.com/noshades
+
+MUSIQUE
+pixel_sprinter_loop
+[A COMPLETER : auteur, licence et lien]
+
 POLICE
 Press Start 2P
 The Press Start 2P Project Authors

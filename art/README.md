@@ -17,3 +17,13 @@ Copies utilisées dans `src/main/resources/tiles/forest/` :
 | `forest.png` | `Trees/Background.png` |
 | `hive.png` | `Assets/Hive.png` |
 | `../../sprites/bee.png` | `Mob/Small Bee/` : vol, attaque et coup reçu, assemblés en 3 lignes |
+
+## Sons
+
+| Dossier | Origine | Licence |
+|---|---|---|
+| `audio/*.wav` (hors musique) | @Shades, https://soundcloud.com/noshades | Usage libre avec crédit (voir `audio/README.txt`) |
+| `audio/pixel_sprinter_loop.wav` | À compléter | À compléter |
+
+Les sons utilisés par le jeu sont dans `src/main/resources/audio/`. La musique d'accueil
+(`music/menu.wav`) est une copie de `pixel_sprinter_loop.wav` convertie en PCM 16 bits.
