@@ -21,6 +21,12 @@ class GameResultTest {
     }
 
     @Test
+    void scoreIsCoinsPlusDiamonds() {
+        GameResult result = new GameResult(NAME, "level_01", 19, 4, 30, GameOutcome.WIN);
+        assertEquals(23, result.score());
+    }
+
+    @Test
     void acceptsZeroValues() {
         GameResult result = new GameResult(NAME, "level_01", 0, 0, 0, GameOutcome.WIN);
         assertEquals(0, result.coins());

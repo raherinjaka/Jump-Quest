@@ -5,12 +5,15 @@ import io.github.raherinjaka.platformer.engine.GameLoop;
 import io.github.raherinjaka.platformer.engine.GameSession;
 import io.github.raherinjaka.platformer.engine.InputHandler;
 import io.github.raherinjaka.platformer.model.GameEvent;
+import io.github.raherinjaka.platformer.model.GameResult;
 import io.github.raherinjaka.platformer.model.Player;
 import io.github.raherinjaka.platformer.model.PlayerName;
 import io.github.raherinjaka.platformer.model.World;
 import io.github.raherinjaka.platformer.model.level.Level;
 import io.github.raherinjaka.platformer.model.level.LevelRegistry;
 import io.github.raherinjaka.platformer.model.level.TextLevelLoader;
+import io.github.raherinjaka.platformer.persistence.DatabaseManager;
+import io.github.raherinjaka.platformer.persistence.ScoreRepository;
 import io.github.raherinjaka.platformer.render.WorldRenderer;
 import io.github.raherinjaka.platformer.ui.EndGameController;
 import io.github.raherinjaka.platformer.ui.HomeController;
@@ -19,6 +22,7 @@ import io.github.raherinjaka.platformer.ui.ParallaxBackground;
 import io.github.raherinjaka.platformer.ui.PauseController;
 import io.github.raherinjaka.platformer.ui.ScreenManager;
 import java.io.IOException;
+import java.util.Optional;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Scene;
@@ -49,6 +53,7 @@ public final class App extends Application {
     private ScreenManager.Screen<OptionsController> optionsScreen;
     private ScreenManager.Screen<PauseController> pauseScreen;
     private ScreenManager.Screen<EndGameController> endScreen;
+    private ScoreRepository scores;
     private String lastPlayerName = "";
     private boolean optionsOpen;
     private boolean endScreenShown;
@@ -69,6 +74,9 @@ public final class App extends Application {
             showStartupError("Impossible de charger une ressource du jeu", e);
             return;
         }
+
+        // Aucun accès disque ici : la base est créée par son propre thread au premier usage.
+        scores = new ScoreRepository(new DatabaseManager(DatabaseManager.defaultFile()));
 
         canvas = new Canvas(GameConfig.WINDOW_WIDTH, GameConfig.WINDOW_HEIGHT);
         GraphicsContext gc = canvas.getGraphicsContext2D();
@@ -159,7 +167,7 @@ public final class App extends Application {
     /** Lance une nouvelle partie depuis l'accueil avec le nom saisi. */
     private void startGame(PlayerName playerName) {
         lastPlayerName = playerName.value();
-        session = new GameSession(new World(level), playerName);
+        session = new GameSession(new World(level), playerName, this::saveResult);
         beginRun();
     }
 
@@ -192,9 +200,39 @@ public final class App extends Application {
         }
     }
 
+    /** Appelée une seule fois par partie, à la fin : enregistre le score hors du thread JavaFX. */
+    private void saveResult(GameResult result) {
+        scores.save(result).whenComplete((done, error) -> {
+            if (error != null) {
+                System.err.println("Score non enregistré : " + error.getMessage());
+            }
+        });
+    }
+
     private void openOptions() {
         optionsOpen = true;
         screens.show(optionsScreen);
+        refreshBestScore();
+    }
+
+    /** Relit le meilleur score en arrière-plan puis l'affiche dans l'écran Options. */
+    private void refreshBestScore() {
+        scores.loadBest(level.getDescriptor().id()).whenComplete((best, error) ->
+                Platform.runLater(() -> {
+                    if (error != null) {
+                        System.err.println("Meilleur score illisible : " + error.getMessage());
+                    }
+                    optionsScreen.controller().showBestScore(
+                            error == null ? best : Optional.empty());
+                }));
+    }
+
+    /** Termine proprement : les scores en attente d'écriture sont enregistrés avant de quitter. */
+    @Override
+    public void stop() {
+        if (scores != null) {
+            scores.close();
+        }
     }
 
     private void closeOptions() {

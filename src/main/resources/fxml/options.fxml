@@ -6,7 +6,9 @@
 <?import javafx.scene.control.Slider?>
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
@@ -22,6 +24,9 @@
                 <tooltip><Tooltip text="Retour"/></tooltip>
             </Button>
             <Label text="OPTIONS" styleClass="title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <ImageView fx:id="bestScoreIcon"/>
+            <Label fx:id="bestScoreLabel" styleClass="best-score"/>
         </HBox>
         <VBox spacing="10">
             <HBox alignment="CENTER_LEFT" spacing="18">

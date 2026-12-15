@@ -31,4 +31,9 @@ public record GameResult(
                     + ", diamonds=" + diamonds + ", distanceMeters=" + distanceMeters);
         }
     }
+
+    /** Score de la partie (pièces + diamants), calculé par {@link ScorePolicy}. */
+    public int score() {
+        return ScorePolicy.total(coins, diamonds);
+    }
 }

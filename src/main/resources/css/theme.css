@@ -86,6 +86,11 @@
     -fx-underline: true;
 }
 
+.best-score {
+    -fx-font-size: 16px;
+    -fx-text-fill: #5b3a14;
+}
+
 .error {
     -fx-font-size: 16px;
     -fx-text-fill: #9b1c1c;

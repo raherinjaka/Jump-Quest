@@ -5,6 +5,9 @@ package io.github.raherinjaka.platformer.model;
  *
  * <p>Deux compteurs indépendants : les pièces d'or ramassées et les diamants des ennemis vaincus
  * (ennemi A : 1, ennemi B : 2, valeur portée par le type d'ennemi).
+ *
+ * <p>Le score affiché et enregistré (meilleur score) est leur somme : voir {@link #total}.
+ * Changer la formule se fait uniquement ici ; les scores déjà enregistrés gardent l'ancienne.
  */
 public final class ScorePolicy {
 
@@ -25,6 +28,19 @@ public final class ScorePolicy {
     void reset() {
         coins = 0;
         diamonds = 0;
+    }
+
+    /** Score d'une partie : pièces et diamants additionnés. */
+    public static int total(int coins, int diamonds) {
+        if (coins < 0 || diamonds < 0) {
+            throw new IllegalArgumentException(
+                    "Valeurs négatives interdites : coins=" + coins + ", diamonds=" + diamonds);
+        }
+        return Math.addExact(coins, diamonds);
+    }
+
+    public int getTotal() {
+        return total(coins, diamonds);
     }
 
     public int getCoins() {
