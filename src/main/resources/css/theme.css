@@ -109,16 +109,15 @@
     -fx-padding: 6 16 6 16;
 }
 
-.stats-card {
-    -fx-background-color: rgba(91, 58, 20, 0.14);
-    -fx-border-color: #6f5b3a;
-    -fx-border-width: 3;
-    -fx-padding: 12 18 12 18;
-}
 
-.stat-key {
-    -fx-font-size: 13px;
-    -fx-text-fill: #4a3016;
+.stat-tile {
+    -fx-background-color: rgba(255, 246, 220, 0.30);
+    -fx-border-color: rgba(111, 91, 58, 0.75);
+    -fx-border-width: 2;
+    -fx-padding: 10 8 8 8;
+    -fx-pref-width: 104;
+    -fx-min-width: 104;
+    -fx-max-width: 104;
 }
 
 .stat-value {

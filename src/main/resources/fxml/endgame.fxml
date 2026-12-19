@@ -6,54 +6,72 @@
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <StackPane fx:id="rootOverlay" xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
            fx:controller="io.github.raherinjaka.platformer.ui.EndGameController"
            styleClass="overlay">
-    <VBox alignment="TOP_CENTER" spacing="8" styleClass="panel-end"
+
+    <VBox alignment="TOP_CENTER" spacing="0" styleClass="panel-end"
           prefWidth="540" prefHeight="384"
           minWidth="-Infinity" minHeight="-Infinity"
           maxWidth="-Infinity" maxHeight="-Infinity">
-        <HBox alignment="CENTER" spacing="14">
-            <ImageView fx:id="titleIcon"/>
-            <Label fx:id="titleLabel" styleClass="end-title"/>
-        </HBox>
-        <Label fx:id="subtitleLabel" styleClass="end-subtitle"/>
-        <Label fx:id="playerLabel" styleClass="player-badge"/>
 
-        <VBox spacing="10" styleClass="stats-card" prefWidth="440" maxWidth="-Infinity">
-            <VBox.margin><Insets top="4" bottom="4"/></VBox.margin>
-            <HBox alignment="CENTER_LEFT" spacing="12">
-                <ImageView fx:id="coinIcon"/>
-                <Label text="PIECES" styleClass="stat-key"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Label fx:id="coinsLabel" styleClass="stat-value"/>
-            </HBox>
-            <HBox alignment="CENTER_LEFT" spacing="12">
-                <ImageView fx:id="diamondIcon"/>
-                <Label text="DIAMANTS" styleClass="stat-key"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Label fx:id="diamondsLabel" styleClass="stat-value"/>
-            </HBox>
-            <HBox alignment="CENTER_LEFT" spacing="12">
-                <ImageView fx:id="distanceIcon"/>
-                <Label text="DISTANCE" styleClass="stat-key"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Label fx:id="distanceLabel" styleClass="stat-value"/>
-            </HBox>
-        </VBox>
+        <!-- 1. EN-TÊTE : crâne (défaite)-->
+        <ImageView fx:id="titleIcon"/>
 
-        <HBox alignment="CENTER" spacing="26">
-            <VBox.margin><Insets top="4"/></VBox.margin>
+        <Label fx:id="titleLabel" styleClass="end-title">
+            <VBox.margin><Insets top="10"/></VBox.margin>   <!-- écart crâne -> titre -->
+        </Label>
+
+        <Label fx:id="subtitleLabel" styleClass="end-subtitle">
+            <VBox.margin><Insets top="6"/></VBox.margin>    <!-- écart titre -> phrase -->
+        </Label>
+
+        <!-- 2. JOUEUR : nom dans son badge -->
+        <Label fx:id="playerLabel" styleClass="player-badge">
+            <VBox.margin><Insets top="14"/></VBox.margin>   <!-- écart phrase -> nom -->
+        </Label>
+
+        <!-- 3. ACTIONS : boutons Rejouer et Menu principal, côte à côte -->
+        <HBox alignment="CENTER" spacing="26">              <!-- spacing : écart entre les 2 boutons -->
+            <VBox.margin><Insets top="20"/></VBox.margin>   <!-- écart nom -> boutons -->
             <Button fx:id="retryButton" onAction="#handleRetry" styleClass="icon-button, ib-restart">
                 <tooltip><Tooltip text="Rejouer"/></tooltip>
             </Button>
             <Button onAction="#handleMenu" styleClass="icon-button, ib-home">
                 <tooltip><Tooltip text="Menu principal"/></tooltip>
             </Button>
+        </HBox>
+
+        <!-- 4. SCORES : trois tuiles côte à côte (pièces, diamants, distance) -->
+        <HBox alignment="CENTER" spacing="12">              <!-- spacing : écart entre les tuiles -->
+            <VBox.margin><Insets top="20"/></VBox.margin>   <!-- écart boutons -> scores -->
+
+            <!-- Tuile pièces -->
+            <VBox alignment="CENTER" spacing="6" styleClass="stat-tile">
+                <StackPane prefHeight="32" minHeight="32" maxHeight="32">
+                    <ImageView fx:id="coinIcon"/>
+                </StackPane>
+                <Label fx:id="coinsLabel" styleClass="stat-value"/>
+            </VBox>
+
+            <!-- Tuile diamants -->
+            <VBox alignment="CENTER" spacing="6" styleClass="stat-tile">
+                <StackPane prefHeight="32" minHeight="32" maxHeight="32">
+                    <ImageView fx:id="diamondIcon"/>
+                </StackPane>
+                <Label fx:id="diamondsLabel" styleClass="stat-value"/>
+            </VBox>
+
+            <!-- Tuile distance -->
+            <VBox alignment="CENTER" spacing="6" styleClass="stat-tile">
+                <StackPane prefHeight="32" minHeight="32" maxHeight="32">
+                    <ImageView fx:id="distanceIcon"/>
+                </StackPane>
+                <Label fx:id="distanceLabel" styleClass="stat-value"/>
+            </VBox>
         </HBox>
     </VBox>
 </StackPane>
