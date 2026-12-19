@@ -1,9 +1,11 @@
 package io.github.raherinjaka.platformer.audio;
 
 import io.github.raherinjaka.platformer.model.GameEvent;
+import io.github.raherinjaka.platformer.model.enemy.EnemyType;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /** Choisit les bruitages à jouer pour les événements d'un pas de simulation. */
@@ -27,10 +29,11 @@ public final class EventSounds {
                 case LIFE_LOST -> sounds.add(SoundEffect.HURT);
                 case GAME_OVER -> sounds.add(SoundEffect.GAME_OVER);
                 case ENEMY_HIT -> sounds.add(SoundEffect.ENEMY_HIT);
-                case ENEMY_KILLED -> sounds.add(SoundEffect.ENEMY_DEATH);
-                case WIN -> sounds.add(SoundEffect.VICTORY);
-                case ENEMY_ATTACK -> {
-                    // Pas de son : le même événement sert au gobelin et à l'abeille.
+                case ENEMY_KILLED -> sounds.add(deathSoundFor(event.enemyType()));
+                case ENEMY_ATTACK -> attackSoundFor(event.enemyType()).ifPresent(sounds::add);
+                case ENEMY_EMERGE -> emergeSoundFor(event.enemyType()).ifPresent(sounds::add);
+                case WIN -> {
+                    // La victoire lance la musique dédiée (/audio/music/Win.wav).
                 }
             }
         }
@@ -38,5 +41,34 @@ public final class EventSounds {
             sounds.remove(SoundEffect.HURT);
         }
         return sounds;
+    }
+
+    private static SoundEffect deathSoundFor(EnemyType type) {
+        if (type == null) {
+            return SoundEffect.ENEMY_DEATH;
+        }
+        return switch (type) {
+            case GOBLIN -> SoundEffect.GOBLIN_DIE;
+            case BEE -> SoundEffect.BEE_DIE;
+            case WORM -> SoundEffect.ENEMY_DEATH;
+        };
+    }
+
+    private static Optional<SoundEffect> attackSoundFor(EnemyType type) {
+        if (type == null) {
+            return Optional.empty();
+        }
+        return switch (type) {
+            case GOBLIN -> Optional.of(SoundEffect.GOBLIN_ATTACK);
+            case BEE -> Optional.of(SoundEffect.BEE_ATTACK);
+            case WORM -> Optional.of(SoundEffect.WORM_ATTACK);
+        };
+    }
+
+    private static Optional<SoundEffect> emergeSoundFor(EnemyType type) {
+        if (type == EnemyType.WORM) {
+            return Optional.of(SoundEffect.WORM_EMERGE);
+        }
+        return Optional.empty();
     }
 }

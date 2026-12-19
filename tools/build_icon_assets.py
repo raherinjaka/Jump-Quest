@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Fabrique les boutons-icônes à partir du kit art/Separately (16x16) aux couleurs du pack.
+"""Fabrique les boutons-icônes et boutons textuels à partir du kit art/Separately (16x16).
 
 Usage (optionnel, les PNG générés sont déjà dans le dépôt) :
     pip install pillow
     python tools/build_icon_assets.py
 Le kit n'a que 4 couleurs : contour/icône, corps, reflet et ombre. On les remplace par la
-palette de « Legacy Fantasy - High Forest ». Deux icônes absentes du kit (lecture et
-engrenage) sont dessinées pixel par pixel dans le même gabarit. Sortie : agrandi x3.
+palette de « Legacy Fantasy - High Forest ». Sortie : agrandi x3.
 """
 from pathlib import Path
 

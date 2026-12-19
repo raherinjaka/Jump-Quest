@@ -2,6 +2,7 @@ package io.github.raherinjaka.platformer.audio;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -18,13 +19,13 @@ import org.junit.jupiter.api.Test;
 class AudioResourcesTest {
 
     @Test
-    void everySoundExistsAsPcm16Bits() throws IOException, UnsupportedAudioFileException {
-        String[] resources = Stream.concat(
+    void everyWavSoundExistsAsPcm16Bits() throws IOException, UnsupportedAudioFileException {
+        String[] wavResources = Stream.concat(
                         Arrays.stream(SoundEffect.values()).map(SoundEffect::resourcePath),
-                        Stream.of(SoundEffect.MENU_MUSIC))
+                        SoundEffect.allMusicPaths().stream().filter(path -> path.endsWith(".wav")))
                 .toArray(String[]::new);
 
-        for (String resource : resources) {
+        for (String resource : wavResources) {
             try (InputStream raw = AudioResourcesTest.class.getResourceAsStream(resource)) {
                 assertNotNull(raw, "son absent : " + resource);
                 try (AudioInputStream audio =
@@ -33,6 +34,23 @@ class AudioResourcesTest {
                     assertEquals(AudioFormat.Encoding.PCM_SIGNED, format.getEncoding(), resource);
                     assertEquals(16, format.getSampleSizeInBits(), resource);
                 }
+            }
+        }
+    }
+
+    @Test
+    void everyMp3MusicExistsWithValidHeader() throws IOException {
+        for (String resource : SoundEffect.allMusicPaths()) {
+            if (!resource.endsWith(".mp3")) {
+                continue;
+            }
+            try (InputStream raw = AudioResourcesTest.class.getResourceAsStream(resource)) {
+                assertNotNull(raw, "musique absente : " + resource);
+                byte[] header = raw.readNBytes(3);
+                assertEquals(3, header.length, "fichier MP3 vide : " + resource);
+                boolean id3 = header[0] == 'I' && header[1] == 'D' && header[2] == '3';
+                boolean mpegSync = (header[0] & 0xFF) == 0xFF && (header[1] & 0xE0) == 0xE0;
+                assertTrue(id3 || mpegSync, "en-tête MP3 invalide : " + resource);
             }
         }
     }

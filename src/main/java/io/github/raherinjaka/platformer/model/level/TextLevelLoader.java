@@ -15,7 +15,7 @@ import java.util.Objects;
  *
  * <p>Symboles reconnus : '.' vide, '#' solide, '=' plateforme traversable,
  * '^' pique, 'R' rocher, 'B' jarre, 'M' miel, 'N' pierre, '~' branche, 'C' pièce, 'G' gobelin,
- * 'A' abeille, 'S' point de départ (unique), 'F' ligne d'arrivée.
+ * 'A' abeille, 'W' ver, 'S' point de départ (unique), 'F' ligne d'arrivée.
  * Décors sans collision : 'H' grande ruche, 'h' petite ruche, 'Y' fleurs, 'U' champignon, 'K' coffre.
  * Les lignes commençant par ';' sont des commentaires.
  */

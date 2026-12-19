@@ -3,6 +3,7 @@ package io.github.raherinjaka.platformer.audio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.raherinjaka.platformer.model.GameEvent;
+import io.github.raherinjaka.platformer.model.enemy.EnemyType;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -38,10 +39,31 @@ class EventSoundsTest {
     @Test
     void combatAndVictoryEvents() {
         assertEquals(
-                Set.of(SoundEffect.SHOOT, SoundEffect.ENEMY_HIT, SoundEffect.ENEMY_DEATH,
-                        SoundEffect.VICTORY),
+                Set.of(SoundEffect.SHOOT, SoundEffect.ENEMY_HIT, SoundEffect.ENEMY_DEATH),
                 sounds(GameEvent.Type.SHOOT, GameEvent.Type.ENEMY_HIT,
                         GameEvent.Type.ENEMY_KILLED, GameEvent.Type.WIN));
         assertEquals(Set.of(), sounds(GameEvent.Type.ENEMY_ATTACK));
+    }
+
+    @Test
+    void enemySpecificAttackAndDeathSounds() {
+        assertEquals(
+                Set.of(SoundEffect.GOBLIN_ATTACK, SoundEffect.GOBLIN_DIE),
+                EventSounds.soundsFor(List.of(
+                        new GameEvent(GameEvent.Type.ENEMY_ATTACK, 0, 0, EnemyType.GOBLIN),
+                        new GameEvent(GameEvent.Type.ENEMY_KILLED, 0, 0, 1, EnemyType.GOBLIN))));
+
+        assertEquals(
+                Set.of(SoundEffect.BEE_ATTACK, SoundEffect.BEE_DIE),
+                EventSounds.soundsFor(List.of(
+                        new GameEvent(GameEvent.Type.ENEMY_ATTACK, 0, 0, EnemyType.BEE),
+                        new GameEvent(GameEvent.Type.ENEMY_KILLED, 0, 0, 2, EnemyType.BEE))));
+
+        assertEquals(
+                Set.of(SoundEffect.WORM_EMERGE, SoundEffect.WORM_ATTACK, SoundEffect.ENEMY_DEATH),
+                EventSounds.soundsFor(List.of(
+                        new GameEvent(GameEvent.Type.ENEMY_EMERGE, 0, 0, EnemyType.WORM),
+                        new GameEvent(GameEvent.Type.ENEMY_ATTACK, 0, 0, EnemyType.WORM),
+                        new GameEvent(GameEvent.Type.ENEMY_KILLED, 0, 0, 2, EnemyType.WORM))));
     }
 }

@@ -12,17 +12,22 @@ public enum EnemyType {
      * Ennemi A : marche au sol, saute les rochers et tonneaux d'une tuile (jamais un trou),
      * frappe le joueur à moins de 2 tuiles. Vaincu d'un saut ou d'une flèche.
      */
-    GOBLIN('G', 12, 14, 30.0, 1, 1, new WalkerBehavior(true),
-    		new Attack(8.0, 8.0, 0.20, 0.40, 0.90)),
+    GOBLIN('G', 12, 14, 30.0, 1, 1, 1, 1, new WalkerBehavior(true),
+            new Attack(8.0, 8.0, 0.20, 0.40, 0.90)),
 
     /**
      * Ennemi B : abeille qui plane en allers-retours ondulés autour de sa case. Deux coups
-     * (saut dessus ou flèche) pour l'abattre. Quand le joueur est à moins de 10 px sur le côté
-     * et à sa hauteur, elle s'arrête, se tourne vers lui et pique ; le coup part à mi-animation
-     * et retire 1 vie si le joueur est encore à portée.
+     * (saut dessus ou flèche) pour l'abattre.
      */
-    BEE('A', 16, 16, 28.0, 2, 2, new FlyerOrToughBehavior(),
-            new Attack(10.0, 10.0, 0.28, 0.56, 1.00));
+    BEE('A', 16, 16, 28.0, 2, 1, 1, 2, new FlyerOrToughBehavior(),
+            new Attack(10.0, 10.0, 0.28, 0.56, 1.00)),
+
+    /**
+     * Ennemi C : ver embusqué sous terre qui surgit aléatoirement, attaque si le joueur est à
+     * portée ou rentre au bout de 5 s. Vaincu en 2 flèches ou 3 sauts dessus (= 2 diamants).
+     */
+    WORM('W', 16, 24, 0.0, 6, 2, 3, 2, new WormBehavior(),
+            new Attack(14.0, 14.0, 0.24, 0.48, 0.90));
 
     /**
      * Attaque au corps à corps. Les durées sont en secondes, les distances en pixels.
@@ -51,6 +56,8 @@ public enum EnemyType {
     private final int height;
     private final double speed;
     private final int health;
+    private final int stompDamage;
+    private final int arrowDamage;
     private final int diamonds;
     private final EnemyBehavior behavior;
     /** {@code null} pour un ennemi qui n'attaque pas. */
@@ -58,16 +65,18 @@ public enum EnemyType {
 
     EnemyType(char symbol, int width, int height, double speed, int health, int diamonds,
             EnemyBehavior behavior) {
-        this(symbol, width, height, speed, health, diamonds, behavior, null);
+        this(symbol, width, height, speed, health, 1, 1, diamonds, behavior, null);
     }
 
-    EnemyType(char symbol, int width, int height, double speed, int health, int diamonds,
-            EnemyBehavior behavior, Attack attack) {
+    EnemyType(char symbol, int width, int height, double speed, int health, int stompDamage,
+            int arrowDamage, int diamonds, EnemyBehavior behavior, Attack attack) {
         this.symbol = symbol;
         this.width = width;
         this.height = height;
         this.speed = speed;
         this.health = health;
+        this.stompDamage = stompDamage;
+        this.arrowDamage = arrowDamage;
         this.diamonds = diamonds;
         this.behavior = behavior;
         this.attack = attack;
@@ -93,6 +102,16 @@ public enum EnemyType {
 
     public int health() {
         return health;
+    }
+
+    /** Dégâts infligés lorsqu'on lui saute sur la tête. */
+    public int stompDamage() {
+        return stompDamage;
+    }
+
+    /** Dégâts infligés par une flèche. */
+    public int arrowDamage() {
+        return arrowDamage;
     }
 
     public int diamonds() {

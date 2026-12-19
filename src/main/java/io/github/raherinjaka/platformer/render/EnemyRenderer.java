@@ -5,6 +5,7 @@ import io.github.raherinjaka.platformer.model.GameEvent;
 import io.github.raherinjaka.platformer.model.World;
 import io.github.raherinjaka.platformer.model.enemy.Enemy;
 import io.github.raherinjaka.platformer.model.enemy.EnemyType;
+import io.github.raherinjaka.platformer.model.enemy.WormBehavior;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -17,18 +18,21 @@ import javafx.scene.paint.Color;
 /** Dessine les ennemis, leur disparition et le gain de diamants au-dessus d'eux. */
 final class EnemyRenderer {
 
-    /**
-     * Planche d'un type d'ennemi : découpage, marche, ligne des pieds dans la case (pour un
-     * volant : distance entre le bas de sa boîte et le haut de la case), lignes d'attaque, de
-     * saut et de coup reçu ({@code -1} si le type n'en a pas), sens du dessin d'origine et battement d'ailes.
-     *
-     * @param cell côté d'une case de la planche, en pixels
-     * @param facesLeft {@code true} si l'ennemi regarde vers la gauche sur la planche
-     * @param attackFrames nombre de frames de la ligne d'attaque
-     * @param flapFrames nombre de frames d'un cycle de vol, 0 pour un ennemi qui marche
-     */
-    private record Look(SpriteSheet sheet, int cell, Animation walk, int footLine, int attackRow,
-            int attackFrames, int jumpRow, int hitRow, boolean facesLeft, int flapFrames) { }
+    private record Look(
+            SpriteSheet sheet,
+            int cell,
+            Animation walk,
+            int footLine,
+            int emergeRow,
+            int emergeFrames,
+            int attackRow,
+            int attackFrames,
+            int retreatRow,
+            int retreatFrames,
+            int jumpRow,
+            int hitRow,
+            boolean facesLeft,
+            int flapFrames) { }
 
     private static final int FRAME = 18;
     /** Marge de clipping : la plus grande case des planches (abeille). */
@@ -50,6 +54,15 @@ final class EnemyRenderer {
     private static final int BEE_HIT_ROW = 2;
     /** Le corps de l'abeille est centré à y = 33 dans sa case ; boîte de 16 px → ligne 41. */
     private static final int BEE_FOOT_LINE = 41;
+    /** Ver : cases de 32 px, sortie (ligne 0, 8 frames), attaque (ligne 1, 6 frames), rentrée (ligne 2, 8 frames). */
+    private static final int WORM_CELL = 32;
+    private static final int WORM_FOOT_LINE = 32;
+    private static final int WORM_EMERGE_ROW = 0;
+    private static final int WORM_EMERGE_FRAMES = 8;
+    private static final int WORM_ATTACK_ROW = 1;
+    private static final int WORM_ATTACK_FRAMES = 6;
+    private static final int WORM_RETREAT_ROW = 2;
+    private static final int WORM_RETREAT_FRAMES = 8;
     private static final double FLAP_FRAME_TIME = 0.07;
     private static final double HIT_FRAME_TIME = 0.1;
     /** Clignotement pendant la pause après un coup. */
@@ -67,6 +80,7 @@ final class EnemyRenderer {
                 new Animation.Frame(2, 1), new Animation.Frame(3, 1)),
                 GOBLIN_ATTACK_ROW, GOBLIN_JUMP_ROW);
         registerFlyer(EnemyType.BEE, "/sprites/bee.png");
+        registerWorm(EnemyType.WORM, "/sprites/worm.png");
     }
 
     void update(World world, double dt) {
@@ -88,6 +102,9 @@ final class EnemyRenderer {
 
     void draw(GraphicsContext gc, World world, int camX, int camY, double alpha) {
         for (Enemy enemy : world.getEnemies()) {
+            if (enemy.isHidden()) {
+                continue;
+            }
             int centerX = (int) Math.round(enemy.interpolatedX(alpha) + enemy.getWidth() / 2.0) - camX;
             int bottom = (int) Math.round(enemy.interpolatedY(alpha)) + enemy.getHeight() - camY;
             if (centerX < -CULL_MARGIN || centerX > GameConfig.VIEW_WIDTH + CULL_MARGIN) {
@@ -115,14 +132,20 @@ final class EnemyRenderer {
         }
     }
 
-    /**
-     * Frame de l'ennemi. La marche est partagée (tous en phase) ; l'attaque et le saut se
-     * calculent depuis l'état propre à chaque ennemi, pour qu'ils ne soient pas synchronisés.
-     */
     private static Animation.Frame frameOf(Enemy enemy, Look look) {
         if (enemy.isRecovering() && look.hitRow() >= 0) {
             int col = (int) (enemy.getAge() / HIT_FRAME_TIME) % look.attackFrames();
             return new Animation.Frame(col, look.hitRow());
+        }
+        if (enemy.getAction() == Enemy.Action.EMERGE && look.emergeRow() >= 0) {
+            int col = progressColumn(enemy.getActionTime(),
+                    WormBehavior.DEFAULT_EMERGE_DURATION, look.emergeFrames());
+            return new Animation.Frame(col, look.emergeRow());
+        }
+        if (enemy.getAction() == Enemy.Action.RETREAT && look.retreatRow() >= 0) {
+            int col = progressColumn(enemy.getActionTime(),
+                    WormBehavior.DEFAULT_RETREAT_DURATION, look.retreatFrames());
+            return new Animation.Frame(col, look.retreatRow());
         }
         if (enemy.getAction() == Enemy.Action.ATTACK && look.attackRow() >= 0) {
             int col = Math.min(look.attackFrames() - 1,
@@ -130,7 +153,6 @@ final class EnemyRenderer {
             return new Animation.Frame(col, look.attackRow());
         }
         if (look.flapFrames() > 0) {
-            // Battement propre à chaque abeille, décalé selon sa position pour qu'elles ne soient pas en phase.
             double clock = enemy.getAge() + enemy.getOriginX() * 0.017;
             int col = (int) (clock / FLAP_FRAME_TIME) % look.flapFrames();
             return new Animation.Frame(col, BEE_FLY_ROW);
@@ -139,6 +161,14 @@ final class EnemyRenderer {
             return new Animation.Frame(jumpColumn(enemy), look.jumpRow());
         }
         return look.walk().currentFrame();
+    }
+
+    private static int progressColumn(double elapsed, double duration, int frameCount) {
+        if (duration <= 0.0) {
+            return 0;
+        }
+        int col = (int) (elapsed / duration * frameCount);
+        return Math.max(0, Math.min(frameCount - 1, col));
     }
 
     /** Décollage (0-1), montée (2), sommet (3), puis descente (4), d'après le temps et la vitesse verticale. */
@@ -173,7 +203,7 @@ final class EnemyRenderer {
             int attackRow, int jumpRow) {
         try {
             looks.put(type, new Look(SpriteSheet.load(path, FRAME, FRAME), FRAME, walk, footLine,
-                    attackRow, ATTACK_FRAMES, jumpRow, -1, false, 0));
+                    -1, 0, attackRow, ATTACK_FRAMES, -1, 0, jumpRow, -1, false, 0));
         } catch (IOException e) {
             System.out.println("Info : " + path + " absent, ennemi dessiné en rectangle.");
         }
@@ -184,8 +214,25 @@ final class EnemyRenderer {
         try {
             Animation still = new Animation(1.0, false, new Animation.Frame(0, BEE_FLY_ROW));
             looks.put(type, new Look(SpriteSheet.load(path, BEE_CELL, BEE_CELL),
-                    BEE_CELL, still, BEE_FOOT_LINE, BEE_ATTACK_ROW, BEE_FRAMES, -1,
-                    BEE_HIT_ROW, true, BEE_FRAMES));
+                    BEE_CELL, still, BEE_FOOT_LINE, -1, 0, BEE_ATTACK_ROW, BEE_FRAMES,
+                    -1, 0, -1, BEE_HIT_ROW, true, BEE_FRAMES));
+        } catch (IOException e) {
+            System.out.println("Info : " + path + " absent, ennemi dessiné en rectangle.");
+        }
+    }
+
+    /** Ver : sortie (ligne 0), guet en surface, attaque (ligne 1), rentrée (ligne 2). */
+    private void registerWorm(EnemyType type, String path) {
+        try {
+            Animation surfaceIdle = new Animation(0.35, true,
+                    new Animation.Frame(7, WORM_EMERGE_ROW),
+                    new Animation.Frame(0, WORM_ATTACK_ROW));
+            looks.put(type, new Look(SpriteSheet.load(path, WORM_CELL, WORM_CELL),
+                    WORM_CELL, surfaceIdle, WORM_FOOT_LINE,
+                    WORM_EMERGE_ROW, WORM_EMERGE_FRAMES,
+                    WORM_ATTACK_ROW, WORM_ATTACK_FRAMES,
+                    WORM_RETREAT_ROW, WORM_RETREAT_FRAMES,
+                    -1, -1, false, 0));
         } catch (IOException e) {
             System.out.println("Info : " + path + " absent, ennemi dessiné en rectangle.");
         }

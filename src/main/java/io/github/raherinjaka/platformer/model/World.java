@@ -23,6 +23,8 @@ public final class World {
 
     /** Au-delà de cette distance, un ennemi attend le joueur sans bouger. */
     private static final double ACTIVATION_DISTANCE = 400.0;
+    /** Distance à laquelle un ennemi enfoui commence à guetter pour surgir sous les yeux du joueur. */
+    private static final double EMERGE_ACTIVATION_DISTANCE = 220.0;
     /** Enfoncement maximal des pieds pour qu'un contact compte comme un saut sur la tête. */
     private static final double STOMP_TOLERANCE = 6.0;
     private static final double STOMP_BOUNCE_VELOCITY = -180.0;
@@ -139,8 +141,14 @@ public final class World {
 
     private void updateEnemies(double dt) {
         for (Enemy enemy : enemies) {
-            if (Math.abs(enemy.getX() - player.getX()) < ACTIVATION_DISTANCE) {
+            double maxRange = enemy.isHidden() ? EMERGE_ACTIVATION_DISTANCE : ACTIVATION_DISTANCE;
+            if (Math.abs(enemy.getX() - player.getX()) < maxRange) {
                 enemy.update(level, dt);
+                if (enemy.consumeEmerged()) {
+                    enemy.faceToward(player);
+                    events.add(new GameEvent(GameEvent.Type.ENEMY_EMERGE,
+                            enemy.getCenterX(), enemy.getY() + enemy.getHeight(), enemy.getType()));
+                }
             } else {
                 enemy.capturePreviousPosition();
             }
@@ -152,7 +160,7 @@ public final class World {
             for (Enemy enemy : enemies) {
                 // Un ennemi en pause après un coup laisse passer la flèche.
                 if (enemy.canBeHit() && boxOf(arrow).intersects(boxOf(enemy))) {
-                    damage(enemy);
+                    damage(enemy, enemy.getType().arrowDamage());
                     arrow.setAlive(false);
                     break;
                 }
@@ -164,7 +172,7 @@ public final class World {
     /**
      * Saut sur la tête : l'ennemi prend un coup et le joueur rebondit. Tout autre contact blesse,
      * sauf pendant l'invincibilité. Un ennemi qui vient d'encaisser un coup et survit est ignoré
-     * quelques instants : le joueur qui rebondit le chevauche encore, ce n'est pas un contact.
+     * quelques instants : le joueur qui rebondi le chevauche encore, ce n'est pas un contact.
      *
      * @return {@code true} si le joueur doit perdre une vie
      */
@@ -181,7 +189,7 @@ public final class World {
                 continue;
             }
             if (falling && previousBottom <= enemy.getY() + STOMP_TOLERANCE) {
-                damage(enemy);
+                damage(enemy, enemy.getType().stompDamage());
                 stomped = true;
             } else {
                 touched = true;
@@ -209,24 +217,27 @@ public final class World {
                 enemy.startAttack(player);
             }
             if (enemy.consumeHit()) {
-                emit(GameEvent.Type.ENEMY_ATTACK, enemy.getCenterX(), enemy.getY() + enemy.getHeight());
+                events.add(new GameEvent(GameEvent.Type.ENEMY_ATTACK,
+                        enemy.getCenterX(), enemy.getY() + enemy.getHeight(), enemy.getType()));
                 struck |= enemy.hitZoneTouches(player);
             }
         }
         return struck && !player.isInvincible();
     }
 
-    private void damage(Enemy enemy) {
+    private void damage(Enemy enemy, int amount) {
         if (!enemy.canBeHit()) {
             return;
         }
-        if (enemy.damage(1)) {
+        if (enemy.damage(amount)) {
             int diamonds = enemy.getType().diamonds();
             score.enemyDefeated(diamonds);
             events.add(new GameEvent(GameEvent.Type.ENEMY_KILLED,
-                    enemy.getCenterX(), enemy.getY() + enemy.getHeight(), diamonds));
+                    enemy.getCenterX(), enemy.getY() + enemy.getHeight(),
+                    diamonds, enemy.getType()));
         } else {
-            emit(GameEvent.Type.ENEMY_HIT, enemy.getCenterX(), enemy.getY() + enemy.getHeight());
+            events.add(new GameEvent(GameEvent.Type.ENEMY_HIT,
+                    enemy.getCenterX(), enemy.getY() + enemy.getHeight(), enemy.getType()));
         }
     }
 

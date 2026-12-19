@@ -13,6 +13,7 @@ from PIL import Image, ImageEnhance, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art/legacy-fantasy-high-forest/HUD/Base-01.png"
+SPRITES = ROOT / "src/main/resources/sprites"
 OUT = ROOT / "src/main/resources/ui"
 SCALE = 3
 
@@ -53,44 +54,57 @@ def nine_slice(src, corner, w, h):
     return out
 
 
-def three_slice(src, side, w):
-    sw, sh = src.size
-    out = Image.new("RGBA", (w, sh), (0, 0, 0, 0))
-    out.paste(mirror_tile(src.crop((side, 0, sw - side, sh)), w - 2 * side, sh), (side, 0))
-    out.paste(src.crop((0, 0, side, sh)), (0, 0))
-    out.paste(src.crop((sw - side, 0, sw, sh)), (w - side, 0))
-    return out
-
-
-def shade(img, factor):
-    r, g, b, a = img.split()
-    rgb = ImageEnhance.Brightness(Image.merge("RGB", (r, g, b))).enhance(factor)
-    return Image.merge("RGBA", (*rgb.split(), a))
-
-
-def gray(img):
-    r, g, b, a = img.split()
-    rgb = ImageOps.grayscale(Image.merge("RGB", (r, g, b)))
-    rgb = ImageEnhance.Brightness(rgb).enhance(0.8).convert("RGB")
-    return Image.merge("RGBA", (*rgb.split(), a))
-
-
 def save(img, name, scale=SCALE):
     img.resize((img.width * scale, img.height * scale), Image.NEAREST).save(OUT / name)
+
+
+def build_flag_icon():
+    """Petit drapeau d'arrivée 12x12 pixel art pour l'écran des résultats."""
+    pattern = [
+        "..##........",
+        "..##RRRRRR..",
+        "..##RRYYRR..",
+        "..##RRRRRR..",
+        "..##RRYYRR..",
+        "..##RRRRRR..",
+        "..##........",
+        "..##........",
+        "..##........",
+        "..##........",
+        ".####.......",
+        "######......",
+    ]
+    colors = {
+        "#": (0xEC, 0xE6, 0xD8, 255),
+        "R": (0xD9, 0x38, 0x3A, 255),
+        "Y": (0xFA, 0xCC, 0x15, 255),
+    }
+    img = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    for y, row in enumerate(pattern):
+        for x, ch in enumerate(row):
+            if ch in colors:
+                img.putpixel((x, y), colors[ch])
+    return img
 
 
 OUT.mkdir(parents=True, exist_ok=True)
 
 # Panneaux (tailles natives = pixels écran / 3).
 parchment = crop(0, 0, 64, 64)
-save(nine_slice(parchment, 5, 130, 70), "panel_home.png")
-save(nine_slice(parchment, 5, 100, 54), "panel_pause.png")
-save(nine_slice(parchment, 5, 140, 92), "panel_end.png")
-save(nine_slice(parchment, 5, 300, 170), "panel_options.png")
-save(nine_slice(crop(16, 224, 48, 48), 6, 140, 36), "plank_title.png")
-save(nine_slice(crop(323, 203, 26, 26), 5, 110, 16), "field.png")
+save(nine_slice(parchment, 5, 160, 82), "panel_home.png")     # 480 x 246
+save(nine_slice(parchment, 5, 112, 62), "panel_pause.png")     # 336 x 186
+save(nine_slice(parchment, 5, 180, 128), "panel_end.png")      # 540 x 384
+save(nine_slice(parchment, 5, 300, 170), "panel_options.png")  # 900 x 510
+save(nine_slice(crop(16, 224, 48, 48), 6, 164, 38), "plank_title.png")  # 492 x 114
+save(nine_slice(crop(323, 203, 26, 26), 5, 134, 16), "field.png")       # 402 x 48
 
-# Icônes.
+# Icônes agrandies x3 ou x4 pour rester nettes.
 save(crop(50, 194, 12, 11), "icon_trophy.png", 4)
 save(crop(4, 259, 8, 10), "icon_skull.png", 4)
+
+coin_sheet = Image.open(SPRITES / "coin.png").convert("RGBA")
+save(coin_sheet.crop((0, 0, 16, 16)), "icon_coin.png", 2)
+diamond_img = Image.open(SPRITES / "diamond.png").convert("RGBA")
+save(diamond_img, "icon_diamond.png", 2)
+save(build_flag_icon(), "icon_distance.png", 2)
 print("Images écrites dans", OUT)

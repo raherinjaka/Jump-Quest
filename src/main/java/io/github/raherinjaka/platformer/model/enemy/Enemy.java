@@ -9,12 +9,18 @@ public final class Enemy extends Entity {
 
     /** Ce que fait l'ennemi en ce moment. */
     public enum Action {
-        /** Patrouille au sol. */
+        /** Patrouille au sol ou veille à la surface. */
         WALK,
         /** En l'air, après avoir sauté un obstacle. */
         JUMP,
         /** Immobile, en train de frapper. */
-        ATTACK
+        ATTACK,
+        /** Caché sous le sol (invisible et intouchable). */
+        HIDDEN,
+        /** En train de sortir du sol. */
+        EMERGE,
+        /** En train de rentrer dans le sol. */
+        RETREAT
     }
 
     /** Tolérance au-dessus de la tête : un joueur qui saute par-dessus ne déclenche rien. */
@@ -30,11 +36,14 @@ public final class Enemy extends Entity {
     private final double originX;
     private final double originY;
     private int health;
-    private Action action = Action.WALK;
+    private Action action;
     /** Secondes écoulées depuis le début de l'action en cours. */
     private double actionTime;
+    private double stateDuration;
     private double cooldownLeft;
     private boolean hitDone;
+    private boolean emergedPending;
+    private boolean facingRight;
     private double jumpStartX;
     /** Secondes de simulation depuis l'apparition : horloge du battement d'ailes et du clignotement. */
     private double age;
@@ -48,8 +57,20 @@ public final class Enemy extends Entity {
         this.originX = x;
         this.originY = y;
         this.health = type.health();
+        this.action = type.behavior().initialAction();
         // Part vers la gauche, à la rencontre du joueur.
         this.vx = -type.speed();
+        this.facingRight = false;
+    }
+
+    @Override
+    public void setVx(double vx) {
+        super.setVx(vx);
+        if (vx > 0.0) {
+            facingRight = true;
+        } else if (vx < 0.0) {
+            facingRight = false;
+        }
     }
 
     /** Avance d'un pas fixe : chronomètres, puis déplacement selon le comportement du type. */
@@ -104,9 +125,14 @@ public final class Enemy extends Entity {
         }
     }
 
-    /** Vrai si l'ennemi est en vie et peut encaisser un coup (pas en pause après un coup). */
+    /** Vrai si l'ennemi est en vie, visible et peut encaisser un coup. */
     public boolean canBeHit() {
-        return alive && recoveryLeft <= 0.0;
+        return alive && action != Action.HIDDEN && recoveryLeft <= 0.0;
+    }
+
+    /** Vrai si l'ennemi est caché sous le sol. */
+    public boolean isHidden() {
+        return action == Action.HIDDEN;
     }
 
     /**
@@ -121,7 +147,7 @@ public final class Enemy extends Entity {
 
     /**
      * Vrai si l'ennemi peut commencer une attaque contre {@code target} : en marche ou en vol
-     * (pas en saut), sans pause ni coup encaissé récemment, cible à moins de
+     * (pas en saut ni sous terre), sans pause ni coup encaissé récemment, cible à moins de
      * {@code triggerRange} pixels sur le côté et à sa hauteur.
      */
     public boolean canAttack(Entity target) {
@@ -138,14 +164,22 @@ public final class Enemy extends Entity {
         return gap <= attack.triggerRange() && sameLevel;
     }
 
+    /** Oriente l'ennemi face à {@code target}. */
+    public void faceToward(Entity target) {
+        Objects.requireNonNull(target, "target requis");
+        facingRight = target.getCenterX() >= getCenterX();
+        if (vx != 0.0) {
+            vx = (facingRight ? 1 : -1) * Math.abs(vx);
+        }
+    }
+
     /** Se tourne vers {@code target} et commence l'attaque (voir {@link #canAttack}). */
     public void startAttack(Entity target) {
         Objects.requireNonNull(target, "target requis");
         if (type.attack().isEmpty()) {
             throw new IllegalStateException(type + " n'attaque pas");
         }
-        boolean targetOnRight = target.getCenterX() >= getCenterX();
-        vx = (targetOnRight ? 1 : -1) * Math.abs(vx == 0.0 ? type.speed() : vx);
+        faceToward(target);
         switchTo(Action.ATTACK);
     }
 
@@ -162,6 +196,15 @@ public final class Enemy extends Entity {
             return false;
         }
         hitDone = true;
+        return true;
+    }
+
+    /** Renvoie {@code true} une seule fois lorsque l'ennemi commence à sortir du sol. */
+    public boolean consumeEmerged() {
+        if (!emergedPending) {
+            return false;
+        }
+        emergedPending = false;
         return true;
     }
 
@@ -188,19 +231,45 @@ public final class Enemy extends Entity {
         return Math.min(actionTime / duration, 0.999);
     }
 
-    // ----- Saut (appelé par les comportements du même package) -----
+    // ----- Transitions appelées par les comportements du même package -----
 
     void beginJump(double jumpVy, double jumpVx) {
         jumpStartX = x;
         vy = jumpVy;
-        vx = jumpVx;
+        setVx(jumpVx);
         switchTo(Action.JUMP);
     }
 
     void endJump(double walkVx) {
         vy = 0.0;
-        vx = walkVx;
+        setVx(walkVx);
         switchTo(Action.WALK);
+    }
+
+    void beginEmerge() {
+        switchTo(Action.EMERGE);
+        emergedPending = true;
+    }
+
+    void reachSurface() {
+        switchTo(Action.WALK);
+    }
+
+    void beginRetreat() {
+        switchTo(Action.RETREAT);
+    }
+
+    void hideFor(double seconds) {
+        switchTo(Action.HIDDEN);
+        stateDuration = seconds;
+    }
+
+    double getStateDuration() {
+        return stateDuration;
+    }
+
+    void setStateDuration(double stateDuration) {
+        this.stateDuration = stateDuration;
     }
 
     /** Position X au décollage du dernier saut. */
@@ -244,12 +313,12 @@ public final class Enemy extends Entity {
         return action;
     }
 
-    /** Secondes écoulées depuis le début de l'action en cours (sert à choisir la frame de saut). */
+    /** Secondes écoulées depuis le début de l'action en cours (sert à choisir la frame). */
     public double getActionTime() {
         return actionTime;
     }
 
     public boolean isFacingRight() {
-        return vx > 0;
+        return facingRight;
     }
 }

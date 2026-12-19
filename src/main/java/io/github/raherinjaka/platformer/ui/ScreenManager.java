@@ -4,11 +4,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.Objects;
+import javafx.animation.FadeTransition;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Font;
+import javafx.util.Duration;
 
 /**
  * Affiche un écran FXML par-dessus le jeu. Un seul écran à la fois ; le Canvas du jeu reste
@@ -92,12 +94,18 @@ public final class ScreenManager {
         fontLoaded = true;
     }
 
-    /** Affiche l'écran en remplaçant celui qui est déjà visible. */
+    /** Affiche l'écran en remplaçant celui qui est déjà visible, avec une courte transition. */
     public void show(Screen<?> screen) {
         Objects.requireNonNull(screen, "screen requis");
         hide();
-        root.getChildren().add(screen.view());
-        current = screen.view();
+        Parent view = screen.view();
+        view.setOpacity(0.0);
+        root.getChildren().add(view);
+        current = view;
+        FadeTransition fade = new FadeTransition(Duration.millis(150), view);
+        fade.setFromValue(0.0);
+        fade.setToValue(1.0);
+        fade.play();
     }
 
     /** Retire l'écran visible ; le jeu redevient seul à l'affichage. */

@@ -18,7 +18,15 @@
 }
 
 .overlay {
-    -fx-background-color: rgba(12, 8, 4, 0.68);
+    -fx-background-color: rgba(12, 8, 4, 0.70);
+}
+
+.overlay.overlay-victory {
+    -fx-background-color: rgba(10, 20, 10, 0.72);
+}
+
+.overlay.overlay-defeat {
+    -fx-background-color: rgba(32, 6, 8, 0.78);
 }
 
 /* ---------- Panneaux (taille imposée par le FXML = taille de l'image) ---------- */
@@ -31,17 +39,17 @@
 
 .panel-home {
     -fx-background-image: url("../ui/panel_home.png");
-    -fx-padding: 30 30 24 30;
+    -fx-padding: 26 30 22 30;
 }
 
 .panel-pause {
     -fx-background-image: url("../ui/panel_pause.png");
-    -fx-padding: 30 30 24 30;
+    -fx-padding: 24 28 24 28;
 }
 
 .panel-end {
     -fx-background-image: url("../ui/panel_end.png");
-    -fx-padding: 28 30 24 30;
+    -fx-padding: 24 32 22 32;
 }
 
 .panel-options {
@@ -57,9 +65,14 @@
 /* ---------- Textes ---------- */
 
 .game-title {
-    -fx-font-size: 32px;
+    -fx-font-size: 34px;
     -fx-text-fill: #ffe27a;
     -fx-effect: dropshadow(one-pass-box, #3a1d08, 0, 1.0, 3, 3);
+}
+
+.field-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #4c3114;
 }
 
 .title {
@@ -67,12 +80,62 @@
     -fx-text-fill: #3a2610;
 }
 
-.title.victory {
-    -fx-text-fill: #1f6b2a;
+.end-title {
+    -fx-font-size: 28px;
+    -fx-text-fill: #3a2610;
 }
 
-.title.defeat {
-    -fx-text-fill: #9b1c1c;
+.end-title.victory {
+    -fx-text-fill: #248a34;
+    -fx-effect: dropshadow(one-pass-box, #f7e6a1, 0, 1.0, 2, 2);
+}
+
+.end-title.defeat {
+    -fx-text-fill: #b91c1c;
+    -fx-effect: dropshadow(one-pass-box, #240909, 0, 1.0, 2, 2);
+}
+
+.end-subtitle {
+    -fx-font-size: 10px;
+    -fx-text-fill: #5b3a14;
+}
+
+.player-badge {
+    -fx-font-size: 13px;
+    -fx-text-fill: #ffe9b0;
+    -fx-background-color: #4a3016;
+    -fx-border-color: #261608;
+    -fx-border-width: 2;
+    -fx-padding: 6 16 6 16;
+}
+
+.stats-card {
+    -fx-background-color: rgba(91, 58, 20, 0.14);
+    -fx-border-color: #6f5b3a;
+    -fx-border-width: 3;
+    -fx-padding: 12 18 12 18;
+}
+
+.stat-key {
+    -fx-font-size: 13px;
+    -fx-text-fill: #4a3016;
+}
+
+.stat-value {
+    -fx-font-size: 14px;
+    -fx-text-fill: #261608;
+}
+
+.controls-bar {
+    -fx-background-color: rgba(18, 12, 6, 0.78);
+    -fx-border-color: #8a653c;
+    -fx-border-width: 2;
+    -fx-padding: 10 18 10 18;
+}
+
+.controls-text {
+    -fx-font-size: 10px;
+    -fx-text-fill: #f6e7c8;
 }
 
 .info {
@@ -92,13 +155,13 @@
 }
 
 .error {
-    -fx-font-size: 16px;
+    -fx-font-size: 11px;
     -fx-text-fill: #9b1c1c;
 }
 
 .tooltip {
     -fx-font-family: "Press Start 2P";
-    -fx-font-size: 16px;
+    -fx-font-size: 14px;
     -fx-background-color: #1a1109;
     -fx-background-radius: 0;
     -fx-background-insets: 0;
@@ -106,7 +169,7 @@
     -fx-padding: 8 10 8 10;
 }
 
-/* ---------- Champ de saisie ---------- */
+/* ---------- Champ de saisie (402 x 48) ---------- */
 
 .name-field {
     -fx-background-color: transparent;
@@ -115,13 +178,14 @@
     -fx-background-position: center;
     -fx-background-insets: 0;
     -fx-background-radius: 0;
-    -fx-pref-width: 330;
-    -fx-min-width: 330;
-    -fx-max-width: 330;
+    -fx-pref-width: 402;
+    -fx-min-width: 402;
+    -fx-max-width: 402;
     -fx-pref-height: 48;
     -fx-min-height: 48;
     -fx-max-height: 48;
     -fx-padding: 0 18 0 18;
+    -fx-alignment: center;
     -fx-text-fill: #ffe9b0;
     -fx-prompt-text-fill: #8f7a56;
     -fx-highlight-fill: #8a6a3a;

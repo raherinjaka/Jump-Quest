@@ -8,31 +8,63 @@ import java.util.Optional;
 import javafx.scene.media.AudioClip;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
+import javafx.util.Duration;
 
 /**
- * Lecture des sons, à utiliser depuis le thread JavaFX.
+ * Lecture des sons et musiques, à utiliser depuis le thread JavaFX.
  *
- * <p>Les bruitages sont des {@link AudioClip} (gardés en mémoire, faible latence), la musique un
- * {@link MediaPlayer} (lu au fur et à mesure). Un fichier absent ou illisible est signalé dans la
- * console et le jeu continue sans ce son.
+ * <p>Les bruitages sont des {@link AudioClip} (gardés en mémoire, faible latence), les musiques et
+ * la séquence de game over utilisent {@link MediaPlayer}. Un fichier absent ou illisible est
+ * signalé dans la console sans bloquer le jeu.
  */
 public final class AudioManager implements AutoCloseable {
 
+    private enum MusicTrack {
+        MENU(SoundEffect.MENU_MUSIC, true),
+        LEVEL(SoundEffect.LEVEL_MUSIC, true),
+        VICTORY(SoundEffect.VICTORY_MUSIC, false),
+        GAME_OVER(SoundEffect.GAME_OVER_MUSIC, true);
+
+        private final String resourcePath;
+        private final boolean looping;
+
+        MusicTrack(String resourcePath, boolean looping) {
+            this.resourcePath = resourcePath;
+            this.looping = looping;
+        }
+    }
+
     private final Map<SoundEffect, AudioClip> clips = new EnumMap<>(SoundEffect.class);
+    private final Map<MusicTrack, MediaPlayer> musicPlayers = new EnumMap<>(MusicTrack.class);
+    private MediaPlayer gameOverSfxPlayer;
+    private MusicTrack activeTrack;
+    private boolean awaitingGameOverMusic;
     private AudioSettings settings;
-    /** {@code null} si la musique n'a pas pu être chargée. */
-    private MediaPlayer menuMusic;
 
     public AudioManager(AudioSettings settings) {
         this.settings = Objects.requireNonNull(settings, "settings requis");
         for (SoundEffect effect : SoundEffect.values()) {
-            loadClip(effect);
+            if (effect != SoundEffect.GAME_OVER) {
+                loadClip(effect);
+            }
         }
-        loadMenuMusic();
+        loadGameOverSfx();
+        for (MusicTrack track : MusicTrack.values()) {
+            loadMusic(track);
+        }
     }
 
+    /**
+     * Joue un bruitage. Pour {@link SoundEffect#GAME_OVER}, coupe la musique en cours, joue
+     * {@code sfx/game_over.wav}, puis enchaîne automatiquement sur {@code music/Retro_Nohope.wav}.
+     */
     public void play(SoundEffect effect) {
-        AudioClip clip = clips.get(Objects.requireNonNull(effect, "effect requis"));
+        Objects.requireNonNull(effect, "effect requis");
+        if (effect == SoundEffect.GAME_OVER) {
+            playGameOverSequence();
+            return;
+        }
+        AudioClip clip = clips.get(effect);
         double volume = settings.effectiveEffectsVolume();
         if (clip != null && volume > 0.0) {
             clip.play(volume);
@@ -41,37 +73,125 @@ public final class AudioManager implements AutoCloseable {
 
     public void stopEffects() {
         clips.values().forEach(AudioClip::stop);
+        cancelGameOverSfx();
     }
 
-    /** Sans effet si la musique joue déjà. */
+    /** Lance la musique du menu en boucle (sans redémarrer si elle joue déjà). */
     public void startMenuMusic() {
-        if (menuMusic != null) {
-            menuMusic.play();
+        if (activeTrack == MusicTrack.MENU && !awaitingGameOverMusic) {
+            MediaPlayer player = musicPlayers.get(MusicTrack.MENU);
+            if (player != null) {
+                player.play();
+            }
+            return;
+        }
+        playTrackFromStart(MusicTrack.MENU);
+    }
+
+    public void stopMenuMusic() {
+        if (activeTrack == MusicTrack.MENU) {
+            stopAllMusic();
         }
     }
 
-    /** La prochaine lecture repartira du début. */
-    public void stopMenuMusic() {
-        if (menuMusic != null) {
-            menuMusic.stop();
+    /** Lance la musique du niveau depuis le début en boucle. */
+    public void startLevelMusic() {
+        playTrackFromStart(MusicTrack.LEVEL);
+    }
+
+    public void pauseLevelMusic() {
+        if (activeTrack == MusicTrack.LEVEL) {
+            MediaPlayer player = musicPlayers.get(MusicTrack.LEVEL);
+            if (player != null) {
+                player.pause();
+            }
+        }
+    }
+
+    public void resumeLevelMusic() {
+        if (activeTrack == MusicTrack.LEVEL) {
+            MediaPlayer player = musicPlayers.get(MusicTrack.LEVEL);
+            if (player != null) {
+                player.play();
+            }
+        }
+    }
+
+    /** Coupe la musique du niveau et joue la musique de victoire. */
+    public void startVictoryMusic() {
+        playTrackFromStart(MusicTrack.VICTORY);
+    }
+
+    /**
+     * Coupe la musique en cours, joue {@code sfx/game_over.wav}, puis lance
+     * {@code music/Retro_Nohope.wav} dès la fin du bruitage.
+     */
+    public void playGameOverSequence() {
+        stopAllMusic();
+        awaitingGameOverMusic = true;
+        double effectsVolume = settings.effectiveEffectsVolume();
+        if (gameOverSfxPlayer == null || effectsVolume <= 0.0) {
+            awaitingGameOverMusic = false;
+            playTrackFromStart(MusicTrack.GAME_OVER);
+            return;
+        }
+        gameOverSfxPlayer.setVolume(effectsVolume);
+        gameOverSfxPlayer.stop();
+        gameOverSfxPlayer.seek(Duration.ZERO);
+        gameOverSfxPlayer.play();
+    }
+
+    public void stopAllMusic() {
+        cancelGameOverSfx();
+        activeTrack = null;
+        for (MediaPlayer player : musicPlayers.values()) {
+            player.stop();
         }
     }
 
     public void apply(AudioSettings newSettings) {
         settings = Objects.requireNonNull(newSettings, "settings requis");
-        if (menuMusic != null) {
-            menuMusic.setVolume(settings.effectiveMusicVolume());
+        double musicVolume = settings.effectiveMusicVolume();
+        for (MediaPlayer player : musicPlayers.values()) {
+            player.setVolume(musicVolume);
+        }
+        if (gameOverSfxPlayer != null) {
+            gameOverSfxPlayer.setVolume(settings.effectiveEffectsVolume());
         }
     }
 
     @Override
     public void close() {
+        stopAllMusic();
         stopEffects();
-        if (menuMusic != null) {
-            menuMusic.dispose();
-            menuMusic = null;
+        if (gameOverSfxPlayer != null) {
+            gameOverSfxPlayer.dispose();
+            gameOverSfxPlayer = null;
         }
+        for (MediaPlayer player : musicPlayers.values()) {
+            player.dispose();
+        }
+        musicPlayers.clear();
         clips.clear();
+    }
+
+    private void playTrackFromStart(MusicTrack track) {
+        stopAllMusic();
+        MediaPlayer player = musicPlayers.get(track);
+        if (player == null) {
+            return;
+        }
+        activeTrack = track;
+        player.setVolume(settings.effectiveMusicVolume());
+        player.seek(Duration.ZERO);
+        player.play();
+    }
+
+    private void cancelGameOverSfx() {
+        awaitingGameOverMusic = false;
+        if (gameOverSfxPlayer != null) {
+            gameOverSfxPlayer.stop();
+        }
     }
 
     private void loadClip(SoundEffect effect) {
@@ -84,16 +204,43 @@ public final class AudioManager implements AutoCloseable {
         });
     }
 
-    private void loadMenuMusic() {
-        find(SoundEffect.MENU_MUSIC).ifPresent(url -> {
+    private void loadGameOverSfx() {
+        String path = SoundEffect.GAME_OVER.resourcePath();
+        find(path).ifPresent(url -> {
             try {
                 MediaPlayer player = new MediaPlayer(new Media(url));
-                player.setCycleCount(MediaPlayer.INDEFINITE);
-                player.setVolume(settings.effectiveMusicVolume());
-                player.setOnError(() -> report(SoundEffect.MENU_MUSIC, player.getError()));
-                menuMusic = player;
+                player.setCycleCount(1);
+                player.setVolume(settings.effectiveEffectsVolume());
+                player.setOnEndOfMedia(() -> {
+                    if (awaitingGameOverMusic) {
+                        awaitingGameOverMusic = false;
+                        playTrackFromStart(MusicTrack.GAME_OVER);
+                    }
+                });
+                player.setOnError(() -> {
+                    report(path, player.getError());
+                    if (awaitingGameOverMusic) {
+                        awaitingGameOverMusic = false;
+                        playTrackFromStart(MusicTrack.GAME_OVER);
+                    }
+                });
+                gameOverSfxPlayer = player;
             } catch (RuntimeException | LinkageError e) {
-                report(SoundEffect.MENU_MUSIC, e);
+                report(path, e);
+            }
+        });
+    }
+
+    private void loadMusic(MusicTrack track) {
+        find(track.resourcePath).ifPresent(url -> {
+            try {
+                MediaPlayer player = new MediaPlayer(new Media(url));
+                player.setCycleCount(track.looping ? MediaPlayer.INDEFINITE : 1);
+                player.setVolume(settings.effectiveMusicVolume());
+                player.setOnError(() -> report(track.resourcePath, player.getError()));
+                musicPlayers.put(track, player);
+            } catch (RuntimeException | LinkageError e) {
+                report(track.resourcePath, e);
             }
         });
     }

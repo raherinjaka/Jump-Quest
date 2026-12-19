@@ -160,6 +160,9 @@ public final class App extends Application {
                         input.isJustPressed(KeyCode.X));
                 World world = session.getWorld();
                 EventSounds.soundsFor(world.getEvents()).forEach(audio::play);
+                if (world.getEvents().stream().anyMatch(e -> e.type() == GameEvent.Type.WIN)) {
+                    audio.startVictoryMusic();
+                }
                 renderer.updateAnimations(world, dt);
                 updateCamera(world, dt);
 
@@ -210,7 +213,7 @@ public final class App extends Application {
         showMenuBackground(false);
         screens.hide();
         audio.stopEffects();
-        audio.stopMenuMusic();
+        audio.startLevelMusic();
         endScreenShown = false;
         input.clear();
     }
@@ -296,6 +299,7 @@ public final class App extends Application {
 
     private void togglePause() {
         if (session.pause()) {
+            audio.pauseLevelMusic();
             screens.show(pauseScreen);
             pauseScreen.controller().focusDefault();
         } else {
@@ -305,6 +309,7 @@ public final class App extends Application {
 
     private void resumeGame() {
         if (session != null && session.resume()) {
+            audio.resumeLevelMusic();
             screens.hide();
         }
     }

@@ -15,4 +15,9 @@ public interface EnemyBehavior {
     default boolean needsGround() {
         return true;
     }
+
+    /** État initial d'un ennemi utilisant ce comportement à son apparition. */
+    default Enemy.Action initialAction() {
+        return Enemy.Action.WALK;
+    }
 }
