@@ -1,0 +1,29 @@
+JUMP QUEST
+Course project (HCI): a 2D platform game in Java and JavaFX.
+
+GRAPHICS
+Legacy Fantasy - High Forest 2.3
+Anokolisa - CC0 license
+
+Pixel Art Parallax Background
+OlegKrylov - CC BY 4.0 license
+opengameart.org/content/pixel-art-parallax-background
+
+Interface buttons
+[TO BE COMPLETED: author, license and link]
+
+SOUND EFFECTS
+@Shades
+soundcloud.com/noshades
+
+MUSIC
+pixel_sprinter_loop
+[TO BE COMPLETED: author, license and link]
+
+FONT
+Press Start 2P
+The Press Start 2P Project Authors
+SIL Open Font License 1.1
+
+TOOLS
+OpenJFX (JavaFX), SQLite JDBC (Xerial), JUnit 5

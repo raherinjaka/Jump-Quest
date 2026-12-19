@@ -38,10 +38,10 @@
         <HBox alignment="CENTER" spacing="26">              <!-- spacing : écart entre les 2 boutons -->
             <VBox.margin><Insets top="20"/></VBox.margin>   <!-- écart nom -> boutons -->
             <Button fx:id="retryButton" onAction="#handleRetry" styleClass="icon-button, ib-restart">
-                <tooltip><Tooltip text="Rejouer"/></tooltip>
+                <tooltip><Tooltip fx:id="retryTip"/></tooltip>
             </Button>
             <Button onAction="#handleMenu" styleClass="icon-button, ib-home">
-                <tooltip><Tooltip text="Menu principal"/></tooltip>
+                <tooltip><Tooltip fx:id="menuTip"/></tooltip>
             </Button>
         </HBox>
 

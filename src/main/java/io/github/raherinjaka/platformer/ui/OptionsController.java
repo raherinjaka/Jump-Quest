@@ -1,6 +1,8 @@
 package io.github.raherinjaka.platformer.ui;
 
 import io.github.raherinjaka.platformer.audio.AudioSettings;
+import io.github.raherinjaka.platformer.i18n.Language;
+import io.github.raherinjaka.platformer.i18n.Messages;
 import io.github.raherinjaka.platformer.persistence.BestScore;
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,15 +23,30 @@ import javafx.scene.image.ImageView;
 /**
  * Écran des options : réglages du son, langue et crédits.
  *
- * <p>En haut : le meilleur score (nom du joueur et score). Les boutons de langue ne sont pas
- * reliés au jeu : la traduction n'est pas prévue. Les crédits sont lus dans {@code /credits.txt}.
+ * <p>En haut : le meilleur score (nom du joueur et score), puis le rappel des touches. Les
+ * boutons FR / EN changent la langue de tout le jeu ({@link Messages}). Les crédits sont lus
+ * dans {@code /i18n/credits_fr.txt} ou {@code /i18n/credits_en.txt}.
  */
 public final class OptionsController {
 
-    private static final String CREDITS_RESOURCE = "/credits.txt";
+    private static final String CREDITS_RESOURCE_PATTERN = "/i18n/credits_%s.txt";
     private static final String TROPHY_RESOURCE = "/ui/icon_trophy.png";
     private static final String NO_BEST_SCORE = "--";
 
+    @FXML
+    private Label titleLabel;
+    @FXML
+    private Tooltip backTip;
+    @FXML
+    private Label controlsLabel;
+    @FXML
+    private Tooltip musicTip;
+    @FXML
+    private Tooltip effectsTip;
+    @FXML
+    private Label languageLabel;
+    @FXML
+    private Label creditsTitleLabel;
     @FXML
     private ImageView bestScoreIcon;
     @FXML
@@ -49,6 +66,7 @@ public final class OptionsController {
     @FXML
     private Label creditsLabel;
 
+    private final Tooltip bestScoreTip = new Tooltip();
     private Runnable backAction = () -> { };
     private Consumer<AudioSettings> audioListener = settings -> { };
 
@@ -60,18 +78,21 @@ public final class OptionsController {
         }
         bestScoreIcon.setImage(new Image(trophy.toExternalForm()));
         bestScoreIcon.setSmooth(false);
-        Tooltip.install(bestScoreIcon, new Tooltip("Meilleur score"));
+        Tooltip.install(bestScoreIcon, bestScoreTip);
         showBestScore(Optional.empty());
 
         // Un seul bouton de langue enfoncé à la fois, et jamais aucun.
         ToggleGroup languages = new ToggleGroup();
         frenchButton.setToggleGroup(languages);
         englishButton.setToggleGroup(languages);
-        frenchButton.setSelected(true);
         languages.selectedToggleProperty().addListener((obs, previous, current) -> {
-            if (current == null && previous != null) {
-                previous.setSelected(true);
+            if (current == null) {
+                if (previous != null) {
+                    previous.setSelected(true);
+                }
+                return;
             }
+            Messages.setLanguage(current == englishButton ? Language.EN : Language.FR);
         });
 
         musicSlider.valueProperty().addListener((obs, previous, current) -> notifyAudioChange());
@@ -82,7 +103,24 @@ public final class OptionsController {
                 .addListener((obs, previous, current) -> notifyAudioChange());
         musicSlider.disableProperty().bind(muteMusicButton.selectedProperty());
         effectsSlider.disableProperty().bind(muteEffectsButton.selectedProperty());
-        creditsLabel.setText(loadCredits());
+
+        applyLanguage();
+        Messages.addListener(language -> applyLanguage());
+    }
+
+    /** Réécrit tous les textes de l'écran dans la langue courante et cale les boutons FR / EN. */
+    private void applyLanguage() {
+        titleLabel.setText(Messages.get("options.title"));
+        backTip.setText(Messages.get("options.tip.back"));
+        bestScoreTip.setText(Messages.get("options.best_score"));
+        controlsLabel.setText(Messages.get("options.controls"));
+        musicTip.setText(Messages.get("options.tip.music"));
+        effectsTip.setText(Messages.get("options.tip.effects"));
+        languageLabel.setText(Messages.get("options.language"));
+        creditsTitleLabel.setText(Messages.get("options.credits"));
+        creditsLabel.setText(loadCredits(Messages.language()));
+        // Sans risque de boucle : redemander la langue déjà active ne fait rien.
+        (Messages.language() == Language.EN ? englishButton : frenchButton).setSelected(true);
     }
 
     /** Place les curseurs sur les réglages enregistrés, puis signale chaque changement. */
@@ -105,16 +143,17 @@ public final class OptionsController {
                 muteEffectsButton.isSelected()));
     }
 
-    private static String loadCredits() {
-        try (InputStream in = OptionsController.class.getResourceAsStream(CREDITS_RESOURCE)) {
+    private static String loadCredits(Language language) {
+        String resource = String.format(CREDITS_RESOURCE_PATTERN, language.code());
+        try (InputStream in = OptionsController.class.getResourceAsStream(resource)) {
             if (in == null) {
-                System.err.println("Crédits introuvables : " + CREDITS_RESOURCE);
-                return "Crédits indisponibles.";
+                System.err.println("Crédits introuvables : " + resource);
+                return Messages.get("options.credits.unavailable");
             }
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             System.err.println("Crédits illisibles : " + e);
-            return "Crédits indisponibles.";
+            return Messages.get("options.credits.unavailable");
         }
     }
 

@@ -14,10 +14,17 @@ public record PlayerName(String value) {
     public static final int MIN_LENGTH = 1;
     public static final int MAX_LENGTH = 16;
 
+    /** Raison pour laquelle une saisie est refusée ; l'écran choisit le texte (FR ou EN). */
+    public enum Problem {
+        EMPTY,
+        TOO_LONG,
+        FORBIDDEN_CHARACTER
+    }
+
     public PlayerName {
-        Optional<String> error = validate(value);
-        if (error.isPresent()) {
-            throw new IllegalArgumentException(error.get());
+        Optional<Problem> problem = check(value);
+        if (problem.isPresent()) {
+            throw new IllegalArgumentException("Nom de joueur invalide : " + problem.get());
         }
         value = value.strip();
     }
@@ -30,21 +37,21 @@ public record PlayerName(String value) {
     /**
      * Vérifie une saisie sans lever d'exception, pour afficher l'erreur dans l'interface.
      *
-     * @return le message d'erreur à afficher, ou vide si la saisie est valide
+     * @return le problème trouvé, ou vide si la saisie est valide
      */
-    public static Optional<String> validate(String raw) {
+    public static Optional<Problem> check(String raw) {
         if (raw == null) {
-            return Optional.of("Le nom est obligatoire.");
+            return Optional.of(Problem.EMPTY);
         }
         String name = raw.strip();
         if (name.isEmpty()) {
-            return Optional.of("Le nom est obligatoire.");
+            return Optional.of(Problem.EMPTY);
         }
         if (name.codePointCount(0, name.length()) > MAX_LENGTH) {
-            return Optional.of(MAX_LENGTH + " caractères maximum.");
+            return Optional.of(Problem.TOO_LONG);
         }
         if (name.codePoints().anyMatch(Character::isISOControl)) {
-            return Optional.of("Caractère non autorisé.");
+            return Optional.of(Problem.FORBIDDEN_CHARACTER);
         }
         return Optional.empty();
     }

@@ -10,7 +10,8 @@ import java.util.Objects;
 import java.util.Properties;
 
 /**
- * Lit et écrit les réglages du son dans un petit fichier texte du dossier utilisateur.
+ * Lit et écrit les réglages du son dans un petit fichier texte du dossier utilisateur
+ * (partagé avec {@code LanguageStore} : les clés des autres réglages sont conservées).
  * Un fichier absent ou abîmé ne bloque jamais le jeu : les valeurs par défaut prennent le relais.
  */
 public final class AudioSettingsStore {
@@ -53,7 +54,16 @@ public final class AudioSettingsStore {
 
     public void save(AudioSettings settings) throws IOException {
         Objects.requireNonNull(settings, "settings requis");
+        // On repart du fichier existant : les lignes écrites par d'autres réglages (la langue)
+        // doivent survivre à cette sauvegarde.
         Properties properties = new Properties();
+        if (Files.exists(file)) {
+            try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                properties.load(reader);
+            } catch (IOException | IllegalArgumentException e) {
+                System.err.println("Réglages illisibles (" + file + ") : " + e);
+            }
+        }
         properties.setProperty(MUSIC_VOLUME, Double.toString(settings.musicVolume()));
         properties.setProperty(EFFECTS_VOLUME, Double.toString(settings.effectsVolume()));
         properties.setProperty(MUSIC_MUTED, Boolean.toString(settings.musicMuted()));

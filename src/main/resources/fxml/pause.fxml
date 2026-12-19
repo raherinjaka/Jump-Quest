@@ -15,18 +15,18 @@
           prefWidth="336" prefHeight="186"
           minWidth="-Infinity" minHeight="-Infinity"
           maxWidth="-Infinity" maxHeight="-Infinity">
-        <Label text="PAUSE" styleClass="title">
+        <Label fx:id="titleLabel" styleClass="title">
             <VBox.margin><Insets top="2"/></VBox.margin>
         </Label>
         <HBox alignment="CENTER" spacing="22">
             <Button fx:id="resumeButton" onAction="#handleResume" styleClass="icon-button, ib-play">
-                <tooltip><Tooltip text="Reprendre"/></tooltip>
+                <tooltip><Tooltip fx:id="resumeTip"/></tooltip>
             </Button>
             <Button onAction="#handleRestart" styleClass="icon-button, ib-restart">
-                <tooltip><Tooltip text="Recommencer"/></tooltip>
+                <tooltip><Tooltip fx:id="restartTip"/></tooltip>
             </Button>
             <Button onAction="#handleMenu" styleClass="icon-button, ib-home">
-                <tooltip><Tooltip text="Menu principal"/></tooltip>
+                <tooltip><Tooltip fx:id="menuTip"/></tooltip>
             </Button>
         </HBox>
     </VBox>

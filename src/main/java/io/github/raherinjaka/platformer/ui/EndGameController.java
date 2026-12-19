@@ -1,5 +1,6 @@
 package io.github.raherinjaka.platformer.ui;
 
+import io.github.raherinjaka.platformer.i18n.Messages;
 import io.github.raherinjaka.platformer.model.GameOutcome;
 import io.github.raherinjaka.platformer.model.GameResult;
 import java.net.URL;
@@ -7,6 +8,7 @@ import java.util.Objects;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
@@ -43,11 +45,17 @@ public final class EndGameController {
     private Label distanceLabel;
     @FXML
     private Button retryButton;
+    @FXML
+    private Tooltip retryTip;
+    @FXML
+    private Tooltip menuTip;
 
     private Image trophy;
     private Image skull;
     private Runnable retryAction = () -> { };
     private Runnable menuAction = () -> { };
+    /** Dernier résultat affiché, gardé pour réécrire les textes si la langue change. */
+    private GameResult shownResult;
 
     @FXML
     private void initialize() {
@@ -57,6 +65,17 @@ public final class EndGameController {
         setStaticIcon(coinIcon, "/ui/icon_coin.png");
         setStaticIcon(diamondIcon, "/ui/icon_diamond.png");
         setStaticIcon(distanceIcon, "/ui/icon_distance.png");
+        applyLanguage();
+        Messages.addListener(language -> applyLanguage());
+    }
+
+    /** Réécrit les textes dans la langue courante (info-bulles, titre et phrase du résultat). */
+    private void applyLanguage() {
+        retryTip.setText(Messages.get("end.tip.retry"));
+        menuTip.setText(Messages.get("end.tip.menu"));
+        if (shownResult != null) {
+            showTexts(shownResult);
+        }
     }
 
     private static void setStaticIcon(ImageView view, String resource) {
@@ -80,23 +99,28 @@ public final class EndGameController {
     /** Remplit l'écran avec le résultat de la partie. */
     public void show(GameResult result) {
         Objects.requireNonNull(result, "result requis");
+        shownResult = result;
         boolean victory = result.outcome() == GameOutcome.WIN;
 
         rootOverlay.getStyleClass().removeAll(OVERLAY_VICTORY, OVERLAY_DEFEAT);
         rootOverlay.getStyleClass().add(victory ? OVERLAY_VICTORY : OVERLAY_DEFEAT);
 
         titleIcon.setImage(victory ? trophy : skull);
-        titleLabel.setText(victory ? "VICTOIRE !" : "GAME OVER");
         titleLabel.getStyleClass().removeAll(STYLE_VICTORY, STYLE_DEFEAT);
         titleLabel.getStyleClass().add(victory ? STYLE_VICTORY : STYLE_DEFEAT);
-
-        subtitleLabel.setText(victory
-                ? "Ligne d'arrivee atteinte !"
-                : "Toutes tes vies sont epuisees...");
+        showTexts(result);
         playerLabel.setText(result.playerName().value());
         coinsLabel.setText(Integer.toString(result.coins()));
         diamondsLabel.setText(Integer.toString(result.diamonds()));
         distanceLabel.setText(result.distanceMeters() + " m");
+    }
+
+    /** Titre et phrase du résultat : les seuls textes de l'écran qui dépendent de la langue. */
+    private void showTexts(GameResult result) {
+        boolean victory = result.outcome() == GameOutcome.WIN;
+        titleLabel.setText(Messages.get(victory ? "end.victory.title" : "end.defeat.title"));
+        subtitleLabel.setText(Messages.get(
+                victory ? "end.victory.subtitle" : "end.defeat.subtitle"));
     }
 
     public void focusDefault() {

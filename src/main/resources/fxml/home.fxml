@@ -23,31 +23,23 @@
               prefWidth="480" prefHeight="246"
               minWidth="-Infinity" minHeight="-Infinity"
               maxWidth="-Infinity" maxHeight="-Infinity">
-            <Label text="TON NOM" styleClass="field-label"/>
-            <TextField fx:id="nameField" promptText="Entre ton pseudo" styleClass="name-field"
+            <Label fx:id="nameLabel" styleClass="field-label"/>
+            <TextField fx:id="nameField" styleClass="name-field"
                        onAction="#handlePlay"/>
             <Label fx:id="errorLabel" styleClass="error" alignment="CENTER" wrapText="true"
                    prefWidth="402" prefHeight="28" minHeight="-Infinity" maxHeight="-Infinity"/>
             <HBox alignment="CENTER" spacing="24">
                 <VBox.margin><Insets top="2"/></VBox.margin>
                 <Button onAction="#handlePlay" styleClass="icon-button, ib-play">
-                    <tooltip><Tooltip text="Jouer"/></tooltip>
+                    <tooltip><Tooltip fx:id="playTip"/></tooltip>
                 </Button>
                 <Button onAction="#handleOptions" styleClass="icon-button, ib-gear">
-                    <tooltip><Tooltip text="Options"/></tooltip>
+                    <tooltip><Tooltip fx:id="optionsTip"/></tooltip>
                 </Button>
                 <Button onAction="#handleQuit" styleClass="icon-button, ib-close">
-                    <tooltip><Tooltip text="Quitter"/></tooltip>
+                    <tooltip><Tooltip fx:id="quitTip"/></tooltip>
                 </Button>
             </HBox>
         </VBox>
     </VBox>
-
-    <HBox alignment="CENTER" styleClass="controls-bar"
-          maxWidth="-Infinity" maxHeight="-Infinity"
-          StackPane.alignment="BOTTOM_CENTER">
-        <StackPane.margin><Insets bottom="16"/></StackPane.margin>
-        <Label text="[GAUCHE/DROITE] COURIR   •   [ESPACE] SAUTER   •   [X] TIRER   •   [ECHAP] PAUSE"
-               styleClass="controls-text"/>
-    </HBox>
 </StackPane>

@@ -3,7 +3,6 @@ package io.github.raherinjaka.platformer.model;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -60,10 +59,14 @@ class PlayerNameTest {
     }
 
     @Test
-    void validateReturnsAMessageInsteadOfThrowing() {
-        assertTrue(PlayerName.validate("").isPresent());
-        assertTrue(PlayerName.validate(null).isPresent());
-        assertTrue(PlayerName.validate("a".repeat(17)).orElseThrow().contains("16"));
-        assertFalse(PlayerName.validate("Alice").isPresent());
+    void checkReturnsAProblemInsteadOfThrowing() {
+        assertEquals(PlayerName.Problem.EMPTY, PlayerName.check("").orElseThrow());
+        assertEquals(PlayerName.Problem.EMPTY, PlayerName.check(null).orElseThrow());
+        assertEquals(PlayerName.Problem.EMPTY, PlayerName.check("  \t ").orElseThrow());
+        assertEquals(PlayerName.Problem.TOO_LONG,
+                PlayerName.check("a".repeat(17)).orElseThrow());
+        assertEquals(PlayerName.Problem.FORBIDDEN_CHARACTER,
+                PlayerName.check("Al\tice").orElseThrow());
+        assertFalse(PlayerName.check("Alice").isPresent());
     }
 }

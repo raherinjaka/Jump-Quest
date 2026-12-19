@@ -9,6 +9,9 @@ import io.github.raherinjaka.platformer.engine.Camera;
 import io.github.raherinjaka.platformer.engine.GameLoop;
 import io.github.raherinjaka.platformer.engine.GameSession;
 import io.github.raherinjaka.platformer.engine.InputHandler;
+import io.github.raherinjaka.platformer.i18n.Language;
+import io.github.raherinjaka.platformer.i18n.LanguageStore;
+import io.github.raherinjaka.platformer.i18n.Messages;
 import io.github.raherinjaka.platformer.model.GameEvent;
 import io.github.raherinjaka.platformer.model.GameResult;
 import io.github.raherinjaka.platformer.model.Player;
@@ -65,12 +68,17 @@ public final class App extends Application {
     private AudioSettingsStore audioStore;
     private AudioSettings audioSettings;
     private AudioSettings savedAudioSettings;
+    private LanguageStore languageStore;
     private String lastPlayerName = "";
     private boolean optionsOpen;
     private boolean endScreenShown;
 
     @Override
     public void start(Stage stage) {
+        // La langue d'abord : les écrans écrivent leurs textes dès leur chargement.
+        languageStore = new LanguageStore(AudioSettingsStore.defaultFile());
+        Messages.setLanguage(languageStore.load());
+
         String theme;
         try {
             level = new TextLevelLoader(GameConfig.TILE_SIZE).load(LevelRegistry.defaultLevel());
@@ -82,7 +90,7 @@ public final class App extends Application {
             menuBackground = new ParallaxBackground(
                     GameConfig.WINDOW_WIDTH, GameConfig.WINDOW_HEIGHT);
         } catch (IOException | RuntimeException e) {
-            showStartupError("Impossible de charger une ressource du jeu", e);
+            showStartupError(Messages.get("app.error.resources"), e);
             return;
         }
 
@@ -117,6 +125,9 @@ public final class App extends Application {
                 GameConfig.VIEW_HEIGHT,
                 level.getWidthPixels(),
                 level.getHeightPixels());
+
+        // Enregistré après les écrans : eux se réécrivent d'abord, puis le choix est mémorisé.
+        Messages.addListener(this::saveLanguage);
 
         homeScreen.controller().setActions(this::startGame, this::openOptions, Platform::exit);
         optionsScreen.controller().setActions(this::closeOptions);
@@ -277,6 +288,15 @@ public final class App extends Application {
         screens.show(homeScreen);
         homeScreen.controller().focusName();
         saveAudioSettings();
+    }
+
+    /** Mémorise la langue choisie pour le prochain lancement (quelques octets, sans effet sur le jeu). */
+    private void saveLanguage(Language language) {
+        try {
+            languageStore.save(language);
+        } catch (IOException e) {
+            System.err.println("Langue non enregistrée : " + e);
+        }
     }
 
     private void changeAudioSettings(AudioSettings settings) {
