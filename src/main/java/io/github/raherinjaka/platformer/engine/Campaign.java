@@ -30,6 +30,8 @@ public final class Campaign {
     private final List<Level> levels;
     private final PlayerName playerName;
     private final Consumer<GameResult> onFinished;
+    /** Niveau où la partie commence et recommence : le premier, sauf option de test. */
+    private final int startIndex;
 
     private int index;
     private GameSession session;
@@ -48,6 +50,16 @@ public final class Campaign {
      * @param onFinished appelé une seule fois par partie, avec le résultat cumulé
      */
     public Campaign(List<Level> levels, PlayerName playerName, Consumer<GameResult> onFinished) {
+        this(levels, playerName, onFinished, 0);
+    }
+
+    /**
+     * @param startIndex index (à partir de 0) du niveau où la partie commence et recommence ;
+     *                   0 en jeu normal, autre valeur seulement pour tester un niveau précis
+     *                   (voir {@link StartLevelOption})
+     */
+    public Campaign(List<Level> levels, PlayerName playerName, Consumer<GameResult> onFinished,
+            int startIndex) {
         Objects.requireNonNull(levels, "levels requis");
         if (levels.isEmpty()) {
             throw new IllegalArgumentException("Une campagne a besoin d'au moins un niveau");
@@ -55,6 +67,10 @@ public final class Campaign {
         this.levels = List.copyOf(levels);
         this.playerName = Objects.requireNonNull(playerName, "playerName requis");
         this.onFinished = Objects.requireNonNull(onFinished, "onFinished requis");
+        if (startIndex < 0 || startIndex >= this.levels.size()) {
+            throw new IllegalArgumentException("startIndex hors campagne : " + startIndex);
+        }
+        this.startIndex = startIndex;
         startFromFirstLevel();
     }
 
@@ -125,7 +141,7 @@ public final class Campaign {
     }
 
     private void startFromFirstLevel() {
-        index = 0;
+        index = startIndex;
         bankedCoins = 0;
         bankedDiamonds = 0;
         bankedCoinsAvailable = 0;
@@ -137,7 +153,10 @@ public final class Campaign {
         levelChanged = true;
     }
 
-    /** Recommence la partie au premier niveau, score à zéro, quel que soit l'état actuel. */
+    /**
+     * Recommence la partie au niveau de départ (le premier en jeu normal), score à zéro, quel que
+     * soit l'état actuel.
+     */
     public void restart() {
         startFromFirstLevel();
     }

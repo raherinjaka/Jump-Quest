@@ -308,4 +308,32 @@ class CampaignTest {
         assertThrows(IllegalArgumentException.class,
                 () -> campaign.update(0.0, false, false, false, false));
     }
+    @Test
+    void aTestStartAtLevelTwoBeginsThereAndRestartsThere() {
+        List<GameResult> received = new ArrayList<>();
+        Campaign campaign = new Campaign(List.of(winnable("a", 2), winnable("b", 1)), NAME,
+                received::add, 1);
+
+        assertEquals(2, campaign.getLevelNumber());
+        assertEquals("b", campaign.getLevel().getDescriptor().id());
+        assertEquals(0, campaign.getWorld().getScore().getCoins());
+        assertEquals(1, campaign.getWorld().getCoinsAvailable());
+
+        // Dernier niveau : la victoire termine la partie sans transition.
+        runUntil(campaign, true, campaign::isFinished);
+        assertFalse(campaign.isInTransition());
+        assertEquals(1, received.size());
+        assertEquals("b", received.get(0).levelId());
+
+        campaign.restart();
+        assertEquals(2, campaign.getLevelNumber());
+        assertFalse(campaign.isFinished());
+    }
+
+    @Test
+    void theStartLevelMustBeInsideTheCampaign() {
+        List<Level> levels = List.of(winnable("a", 0), winnable("b", 0));
+        assertThrows(IllegalArgumentException.class, () -> new Campaign(levels, NAME, r -> { }, -1));
+        assertThrows(IllegalArgumentException.class, () -> new Campaign(levels, NAME, r -> { }, 2));
+    }
 }

@@ -10,6 +10,7 @@ import io.github.raherinjaka.platformer.engine.Campaign;
 import io.github.raherinjaka.platformer.engine.GameLoop;
 import io.github.raherinjaka.platformer.engine.InputHandler;
 import io.github.raherinjaka.platformer.engine.LevelTransition;
+import io.github.raherinjaka.platformer.engine.StartLevelOption;
 import io.github.raherinjaka.platformer.i18n.Language;
 import io.github.raherinjaka.platformer.i18n.LanguageStore;
 import io.github.raherinjaka.platformer.i18n.Messages;
@@ -62,6 +63,8 @@ public final class App extends Application {
     private List<Level> levels;
     /** {@code null} tant qu'aucune partie n'est en cours (accueil, options). */
     private Campaign campaign;
+    /** Index du niveau de départ : 0 en jeu normal, autre valeur seulement en mode test. */
+    private int startLevelIndex;
     private InputHandler input;
     private WorldRenderer renderer;
     private Camera camera;
@@ -106,6 +109,13 @@ public final class App extends Application {
         } catch (IOException | RuntimeException e) {
             showStartupError(Messages.get("app.error.resources"), e);
             return;
+        }
+
+        // Option de test : démarrer à un niveau précis (voir StartLevelOption). Sans réglage : niveau 1.
+        startLevelIndex = StartLevelOption.fromEnvironment(levels.size());
+        if (startLevelIndex != 0) {
+            System.err.println("[TEST] Départ forcé au niveau " + (startLevelIndex + 1)
+                    + " : les scores ne sont pas enregistrés.");
         }
 
         // Aucun accès disque ici : la base est créée par son propre thread au premier usage.
@@ -257,11 +267,11 @@ public final class App extends Application {
     /** Lance une nouvelle partie depuis l'accueil avec le nom saisi. */
     private void startGame(PlayerName playerName) {
         lastPlayerName = playerName.value();
-        campaign = new Campaign(levels, playerName, this::saveResult);
+        campaign = new Campaign(levels, playerName, this::saveResult, startLevelIndex);
         beginRun();
     }
 
-    /** « Recommencer » ou « Rejouer » : retour au niveau 1, score à zéro. */
+    /** « Recommencer » ou « Rejouer » : retour au niveau de départ (le niveau 1), score à zéro. */
     private void restartGame() {
         campaign.restart();
         beginRun();
@@ -317,6 +327,9 @@ public final class App extends Application {
 
     /** Appelée une seule fois par partie, à la fin : enregistre le score hors du thread JavaFX. */
     private void saveResult(GameResult result) {
+        if (startLevelIndex != 0) {
+            return; // mode test : une partie commencée au niveau 2 ne doit pas fausser le meilleur score
+        }
         scores.save(result).whenComplete((done, error) -> {
             if (error != null) {
                 System.err.println("Score non enregistré : " + error.getMessage());
