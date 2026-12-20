@@ -200,4 +200,38 @@ class ScoreRepositoryTest {
             assertEquals(0, await(repository.countPlayers()));
         }
     }
+    @Test
+    void bestOverallIsEmptyWithoutAnyGame() throws Exception {
+        try (ScoreRepository repository = newRepository()) {
+            assertFalse(await(repository.loadBestOverall()).isPresent());
+        }
+    }
+
+    @Test
+    void bestOverallComparesAllLevelsTogether() throws Exception {
+        try (ScoreRepository repository = newRepository()) {
+            await(repository.save(result("Alice", "level_01", 40, 5, 300, GameOutcome.WIN)));
+            await(repository.save(result("Bob", "level_02", 90, 20, 640, GameOutcome.WIN)));
+            await(repository.save(result("Chloe", "level_01", 50, 6, 120, GameOutcome.GAMEOVER)));
+
+            BestScore overall = await(repository.loadBestOverall()).orElseThrow();
+            assertEquals("Bob", overall.playerName());
+            assertEquals(110, overall.score());
+            assertEquals(640, overall.distanceMeters());
+
+            // Le meilleur d'un niveau précis reste disponible : Chloe (56) devance Alice (45).
+            assertEquals("Chloe", await(repository.loadBest("level_01")).orElseThrow().playerName());
+        }
+    }
+
+    @Test
+    void anOldLevelOneGameStillCountsForTheOverallBest() throws Exception {
+        try (ScoreRepository repository = newRepository()) {
+            await(repository.save(result("Alice", "level_01", 60, 9, 300, GameOutcome.WIN)));
+
+            BestScore overall = await(repository.loadBestOverall()).orElseThrow();
+            assertEquals("Alice", overall.playerName());
+            assertEquals(69, overall.score());
+        }
+    }
 }

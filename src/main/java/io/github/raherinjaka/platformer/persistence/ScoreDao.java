@@ -40,14 +40,32 @@ public final class ScoreDao {
                         + "WHERE s.level_id = ? "
                         + "ORDER BY s.score DESC, s.distance_m DESC, s.id ASC LIMIT 1")) {
             select.setString(1, levelId);
-            try (ResultSet rows = select.executeQuery()) {
-                if (!rows.next()) {
-                    return Optional.empty();
-                }
-                return Optional.of(new BestScore(
-                        rows.getString(1), rows.getInt(2), rows.getInt(3),
-                        rows.getInt(4), rows.getInt(5)));
+            return readBest(select);
+        }
+    }
+
+    /**
+     * Meilleure partie tous niveaux confondus (même ordre que {@link #findBest}). Une partie
+     * complète enregistre son score cumulé ; les anciennes parties du niveau 1 seul restent
+     * valides et comptent aussi.
+     */
+    public Optional<BestScore> findBestOverall(Connection connection) throws SQLException {
+        try (PreparedStatement select = connection.prepareStatement(
+                "SELECT p.name, s.coins, s.diamonds, s.score, s.distance_m "
+                        + "FROM scores s JOIN players p ON p.id = s.player_id "
+                        + "ORDER BY s.score DESC, s.distance_m DESC, s.id ASC LIMIT 1")) {
+            return readBest(select);
+        }
+    }
+
+    private static Optional<BestScore> readBest(PreparedStatement select) throws SQLException {
+        try (ResultSet rows = select.executeQuery()) {
+            if (!rows.next()) {
+                return Optional.empty();
             }
+            return Optional.of(new BestScore(
+                    rows.getString(1), rows.getInt(2), rows.getInt(3),
+                    rows.getInt(4), rows.getInt(5)));
         }
     }
 }

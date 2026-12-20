@@ -44,6 +44,12 @@ class PlayerTest {
     }
 
     @Test
+    void thePlayerStartsWithFourLives() {
+        assertEquals(4, Player.MAX_LIVES);
+        assertEquals(4, world().getPlayer().getLives());
+    }
+
+    @Test
     void spikeCostsALifeAndRespawnsNearbyWithInvincibility() {
         World world = world();
         assertEquals(Player.MAX_LIVES, world.getPlayer().getLives());
@@ -109,10 +115,12 @@ class PlayerTest {
     }
 
     @Test
-    void thirdLifeLostEndsTheGameAndResetRestores() {
+    void lastLifeLostEndsTheGameAndResetRestores() {
         World world = world();
-        walkUntilLifeLost(world);
-        walkUntilLifeLost(world);
+        for (int life = 0; life < Player.MAX_LIVES - 1; life++) {
+            walkUntilLifeLost(world);
+        }
+        assertEquals(1, world.getPlayer().getLives());
         walk(world, false, 200);
         walkUntilLifeLost(world);
 

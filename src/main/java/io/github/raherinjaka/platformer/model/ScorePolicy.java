@@ -30,6 +30,16 @@ public final class ScorePolicy {
         diamonds = 0;
     }
 
+    /** Repart d'un score déjà acquis (niveau suivant d'une campagne). */
+    void resetTo(int startCoins, int startDiamonds) {
+        if (startCoins < 0 || startDiamonds < 0) {
+            throw new IllegalArgumentException("Valeurs négatives interdites : coins="
+                    + startCoins + ", diamonds=" + startDiamonds);
+        }
+        coins = startCoins;
+        diamonds = startDiamonds;
+    }
+
     /** Score d'une partie : pièces et diamants additionnés. */
     public static int total(int coins, int diamonds) {
         if (coins < 0 || diamonds < 0) {

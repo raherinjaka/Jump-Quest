@@ -36,17 +36,32 @@ public final class World {
     private final ScorePolicy score = new ScorePolicy();
     private final Level level;
     private final PhysicsEngine physicsEngine;
+    /** Gains des niveaux précédents : le score du monde repart de là à chaque {@link #reset()}. */
+    private final StartingScore startingScore;
     private Player player;
     /** {@code null} tant que la partie est en cours. */
     private GameOutcome outcome;
 
     public World(Level level) {
-        this(level, new PhysicsEngine());
+        this(level, new PhysicsEngine(), StartingScore.NONE);
     }
 
     public World(Level level, PhysicsEngine physicsEngine) {
+        this(level, physicsEngine, StartingScore.NONE);
+    }
+
+    /**
+     * Monde d'un niveau suivant dans une campagne : le joueur est neuf (vies et flèches au
+     * maximum) mais le score garde les gains des niveaux précédents.
+     */
+    public World(Level level, StartingScore startingScore) {
+        this(level, new PhysicsEngine(), startingScore);
+    }
+
+    public World(Level level, PhysicsEngine physicsEngine, StartingScore startingScore) {
         this.level = Objects.requireNonNull(level, "level ne doit pas être null");
         this.physicsEngine = Objects.requireNonNull(physicsEngine, "physicsEngine ne doit pas être null");
+        this.startingScore = Objects.requireNonNull(startingScore, "startingScore ne doit pas être null");
         reset();
     }
 
@@ -56,7 +71,7 @@ public final class World {
         this.outcome = null;
         this.arrows.clear();
         this.events.clear();
-        this.score.reset();
+        this.score.resetTo(startingScore.coins(), startingScore.diamonds());
         this.coins.clear();
         int tile = level.getTileSize();
         for (Level.Cell cell : level.getCoinCells()) {
@@ -287,6 +302,11 @@ public final class World {
     /** Toutes les pièces du niveau, ramassées ou non (liste en lecture seule). */
     public List<Coin> getCoins() {
         return Collections.unmodifiableList(coins);
+    }
+
+    /** Pièces existantes dans ce niveau et les précédents : le total du compteur du HUD. */
+    public int getCoinsAvailable() {
+        return startingScore.coinsAvailable() + coins.size();
     }
 
     /** Événements du dernier pas de simulation (liste en lecture seule). */

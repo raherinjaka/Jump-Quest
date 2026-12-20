@@ -76,7 +76,7 @@ public final class HudRenderer {
 
         int coins = world.getScore().getCoins();
         drawCounter(gc, coinSheet, MARGIN, MARGIN - bounceOffset(coins),
-                String.format("x%03d/%03d", coins, world.getCoins().size()));
+                String.format("x%03d/%03d", coins, world.getCoinsAvailable()));
         drawCounter(gc, diamondSheet, DIAMOND_X, MARGIN,
                 String.format("x%02d", world.getScore().getDiamonds()));
         drawLives(gc, world.getPlayer().getLives());

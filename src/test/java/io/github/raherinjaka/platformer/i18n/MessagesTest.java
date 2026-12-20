@@ -136,7 +136,7 @@ class MessagesTest {
         Path sources = Path.of("src", "main", "java");
         assumeTrue(Files.isDirectory(sources), "sources introuvables depuis ce dossier");
 
-        Pattern keyLiteral = Pattern.compile("\"((?:home|name|options|pause|end|app)\\.[a-z_.]+)\"");
+        Pattern keyLiteral = Pattern.compile("\"((?:home|name|options|pause|end|level|app)\\.[a-z_.]+)\"");
         Set<String> used = new HashSet<>();
         try (Stream<Path> files = Files.walk(sources)) {
             for (Path file : files.filter(p -> p.toString().endsWith(".java")).toList()) {

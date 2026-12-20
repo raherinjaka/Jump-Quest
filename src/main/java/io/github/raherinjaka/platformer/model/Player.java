@@ -10,7 +10,8 @@ public final class Player extends Entity {
 
     public static final int WIDTH = 12;
     public static final int HEIGHT = 16;
-    public static final int MAX_LIVES = 3;
+    /** Vies au départ, et maximum : on ne peut jamais en avoir plus. */
+    public static final int MAX_LIVES = 4;
     /** Flèches au départ, et nombre rendu à chaque recharge. */
     public static final int ARROWS_PER_QUIVER = 5;
     /** Pièces à ramasser, carquois vide, pour obtenir une recharge. */

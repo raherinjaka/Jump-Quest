@@ -37,6 +37,11 @@ public final class ScoreRepository implements AutoCloseable {
         return database.submit(connection -> scoreDao.findBest(connection, levelId));
     }
 
+    /** Meilleur score tous niveaux confondus, ou vide si aucune partie n'est enregistrée. */
+    public CompletableFuture<Optional<BestScore>> loadBestOverall() {
+        return database.submit(scoreDao::findBestOverall);
+    }
+
     /** Nombre de joueurs enregistrés (utile surtout pour les tests). */
     public CompletableFuture<Integer> countPlayers() {
         return database.submit(playerDao::count);

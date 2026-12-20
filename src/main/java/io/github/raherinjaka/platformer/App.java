@@ -6,9 +6,10 @@ import io.github.raherinjaka.platformer.audio.AudioSettingsStore;
 import io.github.raherinjaka.platformer.audio.EventSounds;
 import io.github.raherinjaka.platformer.audio.SoundEffect;
 import io.github.raherinjaka.platformer.engine.Camera;
+import io.github.raherinjaka.platformer.engine.Campaign;
 import io.github.raherinjaka.platformer.engine.GameLoop;
-import io.github.raherinjaka.platformer.engine.GameSession;
 import io.github.raherinjaka.platformer.engine.InputHandler;
+import io.github.raherinjaka.platformer.engine.LevelTransition;
 import io.github.raherinjaka.platformer.i18n.Language;
 import io.github.raherinjaka.platformer.i18n.LanguageStore;
 import io.github.raherinjaka.platformer.i18n.Messages;
@@ -18,6 +19,7 @@ import io.github.raherinjaka.platformer.model.Player;
 import io.github.raherinjaka.platformer.model.PlayerName;
 import io.github.raherinjaka.platformer.model.World;
 import io.github.raherinjaka.platformer.model.level.Level;
+import io.github.raherinjaka.platformer.model.level.LevelDescriptor;
 import io.github.raherinjaka.platformer.model.level.LevelRegistry;
 import io.github.raherinjaka.platformer.model.level.TextLevelLoader;
 import io.github.raherinjaka.platformer.persistence.DatabaseManager;
@@ -30,6 +32,8 @@ import io.github.raherinjaka.platformer.ui.ParallaxBackground;
 import io.github.raherinjaka.platformer.ui.PauseController;
 import io.github.raherinjaka.platformer.ui.ScreenManager;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -39,25 +43,31 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBase;
+import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 /**
  * Fenêtre principale. Du fond vers l'avant : le décor animé des menus, le Canvas du jeu, puis
  * l'écran FXML affiché (accueil, options, pause ou fin de partie).
  *
- * <p>Flux : accueil (-> options) -> partie -> pause / fin de partie -> accueil ou nouvelle partie.
+ * <p>Flux : accueil (-> options) -> campagne (niveau 1, transition, niveau 2) -> pause / fin de
+ * partie -> accueil ou nouvelle partie. La logique de la campagne est dans {@link Campaign}.
  */
 public final class App extends Application {
 
-    private Level level;
-    private GameSession session;
+    /** Tous les niveaux du registre, chargés au démarrage (une erreur s'affiche tout de suite). */
+    private List<Level> levels;
+    /** {@code null} tant qu'aucune partie n'est en cours (accueil, options). */
+    private Campaign campaign;
     private InputHandler input;
     private WorldRenderer renderer;
     private Camera camera;
     private ParallaxBackground menuBackground;
     private Canvas canvas;
+    private Label introLabel;
     private ScreenManager screens;
     private ScreenManager.Screen<HomeController> homeScreen;
     private ScreenManager.Screen<OptionsController> optionsScreen;
@@ -81,7 +91,11 @@ public final class App extends Application {
 
         String theme;
         try {
-            level = new TextLevelLoader(GameConfig.TILE_SIZE).load(LevelRegistry.defaultLevel());
+            TextLevelLoader loader = new TextLevelLoader(GameConfig.TILE_SIZE);
+            levels = new ArrayList<>();
+            for (LevelDescriptor descriptor : LevelRegistry.all()) {
+                levels.add(loader.load(descriptor));
+            }
             homeScreen = ScreenManager.load("/fxml/home.fxml");
             optionsScreen = ScreenManager.load("/fxml/options.fxml");
             pauseScreen = ScreenManager.load("/fxml/pause.fxml");
@@ -104,7 +118,12 @@ public final class App extends Application {
 
         canvas = new Canvas(GameConfig.WINDOW_WIDTH, GameConfig.WINDOW_HEIGHT);
         GraphicsContext gc = canvas.getGraphicsContext2D();
-        StackPane root = new StackPane(menuBackground, canvas);
+        introLabel = new Label();
+        introLabel.getStyleClass().add("level-intro");
+        introLabel.setMouseTransparent(true);
+        introLabel.setVisible(false);
+        // Le titre « NIVEAU n » est au-dessus du jeu ; les écrans FXML se posent encore au-dessus.
+        StackPane root = new StackPane(menuBackground, canvas, introLabel);
         Scene scene = new Scene(root, GameConfig.WINDOW_WIDTH, GameConfig.WINDOW_HEIGHT);
         // Aussi sur la scène : les info-bulles sont des fenêtres séparées des écrans.
         scene.getStylesheets().add(theme);
@@ -120,11 +139,7 @@ public final class App extends Application {
         screens = new ScreenManager(root);
         input = new InputHandler(scene);
         renderer = new WorldRenderer();
-        camera = new Camera(
-                GameConfig.VIEW_WIDTH,
-                GameConfig.VIEW_HEIGHT,
-                level.getWidthPixels(),
-                level.getHeightPixels());
+        camera = createCamera(levels.get(0));
 
         // Enregistré après les écrans : eux se réécrivent d'abord, puis le choix est mémorisé.
         Messages.addListener(this::saveLanguage);
@@ -154,30 +169,38 @@ public final class App extends Application {
 
     /** Un pas de 1/60 s : la pause se gère ici, car la boucle continue de tourner pendant l'arrêt. */
     private void tick(double dt) {
-        if (session == null) {
+        if (campaign == null) {
             if (optionsOpen && input.isJustPressed(KeyCode.ESCAPE)) {
                 closeOptions();
             }
         } else {
-            if (input.isJustPressed(KeyCode.ESCAPE)) {
+            // Pendant la transition entre deux niveaux, Échap et les touches sont ignorés.
+            if (input.isJustPressed(KeyCode.ESCAPE) && !campaign.isInTransition()) {
                 togglePause();
             }
 
-            if (session.getState() != GameSession.State.PAUSED) {
-                session.update(dt,
+            if (!campaign.isPaused()) {
+                campaign.update(dt,
                         input.isDown(KeyCode.LEFT),
                         input.isDown(KeyCode.RIGHT),
                         input.isJustPressed(KeyCode.SPACE),
                         input.isJustPressed(KeyCode.X));
-                World world = session.getWorld();
+                if (campaign.consumeLevelChange()) {
+                    syncLevel();
+                }
+                World world = campaign.getWorld();
                 EventSounds.soundsFor(world.getEvents()).forEach(audio::play);
-                if (world.getEvents().stream().anyMatch(e -> e.type() == GameEvent.Type.WIN)) {
+                // La victoire du niveau 1 mène au niveau 2 : la musique de victoire est
+                // réservée à la fin de la campagne.
+                if (campaign.isFinished() && world.getEvents().stream()
+                        .anyMatch(e -> e.type() == GameEvent.Type.WIN)) {
                     audio.startVictoryMusic();
                 }
                 renderer.updateAnimations(world, dt);
                 updateCamera(world, dt);
+                updateIntroLabel();
 
-                if (session.isEndScreenReady() && !endScreenShown) {
+                if (campaign.isEndScreenReady() && !endScreenShown) {
                     showEndScreen();
                 }
             }
@@ -186,11 +209,38 @@ public final class App extends Application {
     }
 
     private void render(GraphicsContext gc, double alpha) {
-        if (session == null) {
+        if (campaign == null) {
             return;
         }
-        boolean paused = session.getState() == GameSession.State.PAUSED;
-        renderer.render(gc, session.getWorld(), camera, paused ? 1.0 : alpha);
+        renderer.render(gc, campaign.getWorld(), camera, campaign.isPaused() ? 1.0 : alpha);
+        campaign.getTransition().ifPresent(transition -> drawVeil(gc, transition.blackAlpha()));
+    }
+
+    /** Voile noir de la transition, par-dessus tout le Canvas (fondu au noir puis retour). */
+    private void drawVeil(GraphicsContext gc, double alpha) {
+        if (alpha <= 0.0) {
+            return;
+        }
+        gc.setGlobalAlpha(Math.min(1.0, alpha));
+        gc.setFill(Color.BLACK);
+        gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        gc.setGlobalAlpha(1.0);
+    }
+
+    /** Affiche « NIVEAU n » pendant la phase titre ; le texte est relu à chaque pas (langue à jour). */
+    private void updateIntroLabel() {
+        Optional<LevelTransition> transition = campaign.getTransition();
+        double alpha = transition.map(LevelTransition::textAlpha).orElse(0.0);
+        if (alpha <= 0.0) {
+            introLabel.setVisible(false);
+            return;
+        }
+        String text = Messages.format("level.intro.title", transition.get().levelNumber());
+        if (!text.equals(introLabel.getText())) {
+            introLabel.setText(text);
+        }
+        introLabel.setOpacity(alpha);
+        introLabel.setVisible(true);
     }
 
     /** Affiche le décor des menus ou le jeu, jamais les deux. */
@@ -207,20 +257,38 @@ public final class App extends Application {
     /** Lance une nouvelle partie depuis l'accueil avec le nom saisi. */
     private void startGame(PlayerName playerName) {
         lastPlayerName = playerName.value();
-        session = new GameSession(new World(level), playerName, this::saveResult);
+        campaign = new Campaign(levels, playerName, this::saveResult);
         beginRun();
     }
 
+    /** « Recommencer » ou « Rejouer » : retour au niveau 1, score à zéro. */
     private void restartGame() {
-        session.restart();
+        campaign.restart();
         beginRun();
+    }
+
+    private Camera createCamera(Level level) {
+        return new Camera(
+                GameConfig.VIEW_WIDTH,
+                GameConfig.VIEW_HEIGHT,
+                level.getWidthPixels(),
+                level.getHeightPixels());
+    }
+
+    /** Met en place le niveau courant : caméra à sa taille, animations et entrées à zéro. */
+    private void syncLevel() {
+        camera = createCamera(campaign.getLevel());
+        renderer.resetAnimations();
+        Player player = campaign.getWorld().getPlayer();
+        camera.snapTo(player.getCenterX(), player.getCenterY());
+        input.clear();
     }
 
     /** Remet l'affichage et les entrées à zéro au début d'une partie. */
     private void beginRun() {
-        renderer.resetAnimations();
-        Player player = session.getWorld().getPlayer();
-        camera.snapTo(player.getCenterX(), player.getCenterY());
+        campaign.consumeLevelChange();
+        syncLevel();
+        introLabel.setVisible(false);
         showMenuBackground(false);
         screens.hide();
         audio.stopEffects();
@@ -231,7 +299,10 @@ public final class App extends Application {
 
     /** Retourne à l'accueil ; la partie en cours est abandonnée. */
     private void backToMenu() {
-        session = null;
+        campaign = null;
+        if (introLabel != null) {
+            introLabel.setVisible(false);
+        }
         endScreenShown = false;
         optionsOpen = false;
         showMenuBackground(true);
@@ -259,9 +330,9 @@ public final class App extends Application {
         refreshBestScore();
     }
 
-    /** Relit le meilleur score en arrière-plan puis l'affiche dans l'écran Options. */
+    /** Relit le meilleur score (tous niveaux) en arrière-plan puis l'affiche dans l'écran Options. */
     private void refreshBestScore() {
-        scores.loadBest(level.getDescriptor().id()).whenComplete((best, error) ->
+        scores.loadBestOverall().whenComplete((best, error) ->
                 Platform.runLater(() -> {
                     if (error != null) {
                         System.err.println("Meilleur score illisible : " + error.getMessage());
@@ -318,7 +389,7 @@ public final class App extends Application {
     }
 
     private void togglePause() {
-        if (session.pause()) {
+        if (campaign.pause()) {
             audio.pauseLevelMusic();
             screens.show(pauseScreen);
             pauseScreen.controller().focusDefault();
@@ -328,14 +399,14 @@ public final class App extends Application {
     }
 
     private void resumeGame() {
-        if (session != null && session.resume()) {
+        if (campaign != null && campaign.resume()) {
             audio.resumeLevelMusic();
             screens.hide();
         }
     }
 
     private void showEndScreen() {
-        session.getResult().ifPresent(result -> {
+        campaign.getResult().ifPresent(result -> {
             endScreen.controller().show(result);
             screens.show(endScreen);
             endScreen.controller().focusDefault();

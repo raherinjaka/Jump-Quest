@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.raherinjaka.platformer.model.Player;
 import io.github.raherinjaka.platformer.model.level.Level;
+import io.github.raherinjaka.platformer.model.level.LevelDescriptor;
 import io.github.raherinjaka.platformer.model.level.LevelRegistry;
 import io.github.raherinjaka.platformer.model.level.TextLevelLoader;
 import java.io.IOException;
@@ -13,11 +14,13 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Explore le niveau avec le vrai moteur physique (sans les ennemis, sans jamais toucher un pique)
- * pour garantir que l'arrivée et toutes les pièces sont atteignables.
+ * Explore chaque niveau du registre avec le vrai moteur physique (sans les ennemis, sans jamais
+ * toucher un pique) pour garantir que l'arrivée et toutes les pièces sont atteignables.
  */
 class LevelReachabilityTest {
 
@@ -31,9 +34,14 @@ class LevelReachabilityTest {
         }
     }
 
-    @Test
-    void finishAndEveryCoinCanBeReached() throws IOException {
-        Level level = new TextLevelLoader(16).load(LevelRegistry.defaultLevel());
+    static Stream<LevelDescriptor> levels() {
+        return LevelRegistry.all().stream();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("levels")
+    void finishAndEveryCoinCanBeReached(LevelDescriptor descriptor) throws IOException {
+        Level level = new TextLevelLoader(16).load(descriptor);
         PhysicsEngine engine = new PhysicsEngine();
         List<Level.Cell> missing = new ArrayList<>(level.getCoinCells());
         boolean finished = false;
@@ -81,7 +89,7 @@ class LevelReachabilityTest {
                 }
             }
         }
-        assertTrue(finished, "ligne d'arrivée inaccessible");
-        assertTrue(missing.isEmpty(), "pièces inaccessibles : " + missing);
+        assertTrue(finished, "ligne d'arrivée inaccessible : " + descriptor.id());
+        assertTrue(missing.isEmpty(), "pièces inaccessibles dans " + descriptor.id() + " : " + missing);
     }
 }

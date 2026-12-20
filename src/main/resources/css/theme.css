@@ -11,6 +11,14 @@
     -fx-font-size: 16px;
 }
 
+/* ---------- Titre de passage de niveau (« NIVEAU 2 ») ---------- */
+
+.level-intro {
+    -fx-font-size: 48px;
+    -fx-text-fill: #fde68a;
+    -fx-effect: dropshadow(one-pass-box, #3b1d06, 0, 1.0, 4, 4);
+}
+
 /* ---------- Fonds ---------- */
 
 .screen-root {
