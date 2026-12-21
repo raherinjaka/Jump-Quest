@@ -70,6 +70,8 @@ final class EnemyRenderer {
     private static final double BLINK_ALPHA = 0.45;
 
     private final Map<EnemyType, Look> looks = new EnumMap<>(EnemyType.class);
+    /** Planche du sanglier (cases 48x32, voir {@link BoarAnimation}), {@code null} si absente. */
+    private final SpriteSheet boarSheet;
     private final List<Defeat> defeats = new ArrayList<>();
     private final HudRenderer text;
 
@@ -81,6 +83,7 @@ final class EnemyRenderer {
                 GOBLIN_ATTACK_ROW, GOBLIN_JUMP_ROW);
         registerFlyer(EnemyType.BEE, "/sprites/bee.png");
         registerWorm(EnemyType.WORM, "/sprites/worm.png");
+        this.boarSheet = loadBoarSheet();
     }
 
     void update(World world, double dt) {
@@ -90,7 +93,7 @@ final class EnemyRenderer {
         for (GameEvent event : world.getEvents()) {
             if (event.type() == GameEvent.Type.ENEMY_KILLED) {
                 defeats.add(new Defeat((int) Math.round(event.x()), (int) Math.round(event.y()),
-                        event.value()));
+                        event.value(), event.enemyType(), event.facingRight()));
             }
         }
     }
@@ -108,6 +111,10 @@ final class EnemyRenderer {
             int centerX = (int) Math.round(enemy.interpolatedX(alpha) + enemy.getWidth() / 2.0) - camX;
             int bottom = (int) Math.round(enemy.interpolatedY(alpha)) + enemy.getHeight() - camY;
             if (centerX < -CULL_MARGIN || centerX > GameConfig.VIEW_WIDTH + CULL_MARGIN) {
+                continue;
+            }
+            if (enemy.getType() == EnemyType.BOAR && boarSheet != null) {
+                drawBoar(gc, enemy, centerX, bottom);
                 continue;
             }
             Look look = looks.get(enemy.getType());
@@ -129,6 +136,25 @@ final class EnemyRenderer {
             if (blinkOff) {
                 gc.setGlobalAlpha(1.0);
             }
+        }
+    }
+
+    /** Le sanglier regarde vers la gauche dans sa planche : on la retourne quand il va vers la droite. */
+    private void drawBoar(GraphicsContext gc, Enemy enemy, int centerX, int bottom) {
+        BoarAnimation.Frame frame = BoarAnimation.frameOf(enemy);
+        boarSheet.drawTile(gc, frame.col(), frame.row(),
+                centerX - BoarAnimation.CELL_WIDTH / 2, bottom - BoarAnimation.FOOT_LINE,
+                enemy.isFacingRight());
+    }
+
+    private static SpriteSheet loadBoarSheet() {
+        try {
+            return SpriteSheet.load(BoarAnimation.SHEET_PATH,
+                    BoarAnimation.CELL_WIDTH, BoarAnimation.CELL_HEIGHT);
+        } catch (IOException e) {
+            System.out.println("Info : " + BoarAnimation.SHEET_PATH
+                    + " absent, sanglier dessiné en rectangle.");
+            return null;
         }
     }
 
@@ -190,9 +216,20 @@ final class EnemyRenderer {
         for (Defeat defeat : defeats) {
             int x = defeat.x - camX;
             int y = defeat.y - camY;
-            int index = (int) (defeat.age / BURST_FRAME_TIME);
-            if (burst != null && index < BURST_FRAMES) {
-                burst.sheet().drawTile(gc, 1 + index, BURST_ROW, x - FRAME / 2, y - burst.footLine());
+            if (defeat.type == EnemyType.BOAR && boarSheet != null) {
+                // Le sanglier clignote en blanc (animation « coup reçu ») avant de disparaître.
+                BoarAnimation.Frame frame = BoarAnimation.defeatFrameAt(defeat.age);
+                if (frame != null) {
+                    boarSheet.drawTile(gc, frame.col(), frame.row(),
+                            x - BoarAnimation.CELL_WIDTH / 2, y - BoarAnimation.FOOT_LINE,
+                            defeat.facingRight);
+                }
+            } else {
+                int index = (int) (defeat.age / BURST_FRAME_TIME);
+                if (burst != null && index < BURST_FRAMES) {
+                    burst.sheet().drawTile(gc, 1 + index, BURST_ROW,
+                            x - FRAME / 2, y - burst.footLine());
+                }
             }
             int rise = (int) (defeat.age / POPUP_DURATION * 12);
             text.drawText(gc, "+" + defeat.diamonds, x - 6, y - 26 - rise);
@@ -242,12 +279,16 @@ final class EnemyRenderer {
         private final int x;
         private final int y;
         private final int diamonds;
+        private final EnemyType type;
+        private final boolean facingRight;
         private double age;
 
-        private Defeat(int x, int y, int diamonds) {
+        private Defeat(int x, int y, int diamonds, EnemyType type, boolean facingRight) {
             this.x = x;
             this.y = y;
             this.diamonds = diamonds;
+            this.type = type;
+            this.facingRight = facingRight;
         }
     }
 }

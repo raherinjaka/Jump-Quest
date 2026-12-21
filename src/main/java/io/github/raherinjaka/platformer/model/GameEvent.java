@@ -7,12 +7,20 @@ import io.github.raherinjaka.platformer.model.enemy.EnemyType;
  * Le rendu s'en sert pour les effets, l'audio s'en sert pour les sons.
  *
  * @param enemyType type d'ennemi concerné pour les événements d'ennemis, ou {@code null} sinon
+ * @param facingRight sens dans lequel regardait l'ennemi concerné (sert à orienter son animation
+ *     de disparition) ; {@code false} pour les événements sans ennemi
  */
-public record GameEvent(Type type, double x, double y, int value, EnemyType enemyType) {
+public record GameEvent(Type type, double x, double y, int value, EnemyType enemyType,
+        boolean facingRight) {
 
     /** Événement sans valeur associée. */
     public GameEvent(Type type, double x, double y) {
         this(type, x, y, 0, null);
+    }
+
+    /** Événement d'ennemi sans orientation connue (regard vers la gauche). */
+    public GameEvent(Type type, double x, double y, int value, EnemyType enemyType) {
+        this(type, x, y, value, enemyType, false);
     }
 
     /** Événement avec valeur associée. */
@@ -31,7 +39,10 @@ public record GameEvent(Type type, double x, double y, int value, EnemyType enem
         COIN_COLLECTED,
         LIFE_LOST,
         GAME_OVER,
-        /** {@code x, y} : milieu des pieds de l'ennemi ; {@code value} : diamants gagnés. */
+        /**
+         * {@code x, y} : milieu des pieds de l'ennemi ; {@code value} : diamants gagnés ;
+         * {@code facingRight} : sens de son regard au moment de sa mort.
+         */
         ENEMY_KILLED,
         /** {@code x, y} : milieu des pieds de l'ennemi à l'instant du coup (touche ou non). */
         ENEMY_ATTACK,
@@ -39,6 +50,8 @@ public record GameEvent(Type type, double x, double y, int value, EnemyType enem
         ENEMY_HIT,
         /** {@code x, y} : milieu des pieds d'un ennemi qui surgit du sol. */
         ENEMY_EMERGE,
+        /** {@code x, y} : milieu des pieds d'un ennemi qui vient de repérer le joueur (sanglier). */
+        ENEMY_ALERT,
         /** Ligne d'arrivée atteinte. */
         WIN
     }

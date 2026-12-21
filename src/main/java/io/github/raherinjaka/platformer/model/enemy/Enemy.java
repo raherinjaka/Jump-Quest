@@ -20,7 +20,13 @@ public final class Enemy extends Entity {
         /** En train de sortir du sol. */
         EMERGE,
         /** En train de rentrer dans le sol. */
-        RETREAT
+        RETREAT,
+        /** Immobile, face au joueur qu'il vient de repérer, juste avant de charger (sanglier). */
+        ALERT,
+        /** Course en ligne droite jusqu'à un obstacle, un bord ou la distance maximale (sanglier). */
+        CHARGE,
+        /** Immobile et essoufflé après une charge (sanglier). */
+        REST
     }
 
     /** Tolérance au-dessus de la tête : un joueur qui saute par-dessus ne déclenche rien. */
@@ -43,8 +49,11 @@ public final class Enemy extends Entity {
     private double cooldownLeft;
     private boolean hitDone;
     private boolean emergedPending;
+    private boolean alertPending;
     private boolean facingRight;
     private double jumpStartX;
+    /** Position X au début de l'action en cours. */
+    private double actionStartX;
     /** Secondes de simulation depuis l'apparition : horloge du battement d'ailes et du clignotement. */
     private double age;
     /** Comme {@code age} mais arrêtée pendant une attaque : l'ondulation du vol reprend là où elle était. */
@@ -73,8 +82,17 @@ public final class Enemy extends Entity {
         }
     }
 
-    /** Avance d'un pas fixe : chronomètres, puis déplacement selon le comportement du type. */
+    /** Avance d'un pas fixe sans cible : les ennemis qui réagissent au joueur ne le voient pas. */
     public void update(Level level, double dt) {
+        update(level, null, dt);
+    }
+
+    /**
+     * Avance d'un pas fixe : chronomètres, puis déplacement selon le comportement du type.
+     *
+     * @param target le joueur, que certains comportements observent (sanglier) ; {@code null} si absent
+     */
+    public void update(Level level, Entity target, double dt) {
         capturePreviousPosition();
         cooldownLeft = Math.max(0.0, cooldownLeft - dt);
         recoveryLeft = Math.max(0.0, recoveryLeft - dt);
@@ -92,7 +110,7 @@ public final class Enemy extends Entity {
             });
             return;
         }
-        type.behavior().update(this, level, dt);
+        type.behavior().update(this, level, target, dt);
     }
 
     /**
@@ -199,6 +217,15 @@ public final class Enemy extends Entity {
         return true;
     }
 
+    /** Renvoie {@code true} une seule fois lorsque l'ennemi repère le joueur et se prépare à charger. */
+    public boolean consumeAlerted() {
+        if (!alertPending) {
+            return false;
+        }
+        alertPending = false;
+        return true;
+    }
+
     /** Renvoie {@code true} une seule fois lorsque l'ennemi commence à sortir du sol. */
     public boolean consumeEmerged() {
         if (!emergedPending) {
@@ -259,6 +286,36 @@ public final class Enemy extends Entity {
         switchTo(Action.RETREAT);
     }
 
+    /** S'arrête face au joueur ; {@link #consumeAlerted()} le signale une fois. */
+    void beginAlert() {
+        setVx(0.0);
+        switchTo(Action.ALERT);
+        alertPending = true;
+    }
+
+    /** Se met à courir ; la vitesse horizontale {@code chargeVx} fixe le sens de la charge. */
+    void beginCharge(double chargeVx) {
+        setVx(chargeVx);
+        switchTo(Action.CHARGE);
+    }
+
+    /** S'arrête sur place sans changer de sens (le regard reste tourné vers l'avant). */
+    void beginRest() {
+        setVx(0.0);
+        switchTo(Action.REST);
+    }
+
+    /** Reprend la marche de patrouille avec la vitesse horizontale {@code walkVx}. */
+    void resumePatrol(double walkVx) {
+        setVx(walkVx);
+        switchTo(Action.WALK);
+    }
+
+    /** Position X au début de l'action en cours (sert à mesurer la distance d'une charge). */
+    double getActionStartX() {
+        return actionStartX;
+    }
+
     void hideFor(double seconds) {
         switchTo(Action.HIDDEN);
         stateDuration = seconds;
@@ -280,6 +337,7 @@ public final class Enemy extends Entity {
     private void switchTo(Action next) {
         action = next;
         actionTime = 0.0;
+        actionStartX = x;
         hitDone = false;
     }
 

@@ -56,29 +56,12 @@ public final class WalkerBehavior implements EnemyBehavior {
 
     /** Vrai si le bord avant ne rencontre rien et reste posé sur du solide. */
     private boolean canStandAhead(Enemy enemy, Level level, double nextX) {
-        int col = frontColumn(enemy, level, nextX);
-        if (col < 0) {
-            return false;
-        }
-        int tile = level.getTileSize();
-        int topRow = (int) Math.floor(enemy.getY() / tile);
-        int bottomRow = (int) Math.floor((enemy.getY() + enemy.getHeight() - EPSILON) / tile);
-        for (int row = topRow; row <= bottomRow; row++) {
-            TileType body = level.getTile(col, row);
-            if (body.isSolid() || body.isHazard()) {
-                return false;
-            }
-        }
-        return level.getTile(col, bottomRow + 1).isSolid();
+        return GroundWalk.canStandAhead(enemy, level, nextX, enemy.getVx() > 0);
     }
 
     /** Colonne touchée par le bord avant au prochain pas, ou -1 si on sort du niveau. */
     private int frontColumn(Enemy enemy, Level level, double nextX) {
-        double front = enemy.getVx() > 0 ? nextX + enemy.getWidth() - EPSILON : nextX;
-        if (front < 0 || front >= level.getWidthPixels()) {
-            return -1;
-        }
-        return (int) Math.floor(front / level.getTileSize());
+        return GroundWalk.frontColumn(enemy, level, nextX, enemy.getVx() > 0);
     }
 
     // ----- Décision de sauter -----

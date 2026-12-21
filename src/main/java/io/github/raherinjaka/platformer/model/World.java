@@ -170,7 +170,11 @@ public final class World {
         for (Enemy enemy : enemies) {
             double maxRange = enemy.isHidden() ? EMERGE_ACTIVATION_DISTANCE : ACTIVATION_DISTANCE;
             if (Math.abs(enemy.getX() - player.getX()) < maxRange) {
-                enemy.update(level, dt);
+                enemy.update(level, player, dt);
+                if (enemy.consumeAlerted()) {
+                    events.add(new GameEvent(GameEvent.Type.ENEMY_ALERT,
+                            enemy.getCenterX(), enemy.getY() + enemy.getHeight(), enemy.getType()));
+                }
                 if (enemy.consumeEmerged()) {
                     enemy.faceToward(player);
                     events.add(new GameEvent(GameEvent.Type.ENEMY_EMERGE,
@@ -261,7 +265,7 @@ public final class World {
             score.enemyDefeated(diamonds);
             events.add(new GameEvent(GameEvent.Type.ENEMY_KILLED,
                     enemy.getCenterX(), enemy.getY() + enemy.getHeight(),
-                    diamonds, enemy.getType()));
+                    diamonds, enemy.getType(), enemy.isFacingRight()));
         } else {
             events.add(new GameEvent(GameEvent.Type.ENEMY_HIT,
                     enemy.getCenterX(), enemy.getY() + enemy.getHeight(), enemy.getType()));

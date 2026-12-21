@@ -27,7 +27,13 @@ public enum EnemyType {
      * portée ou rentre au bout de 5 s. Vaincu en 2 flèches ou 3 sauts dessus (= 2 diamants).
      */
     WORM('W', 16, 24, 0.0, 6, 2, 3, 2, new WormBehavior(),
-            new Attack(14.0, 14.0, 0.24, 0.48, 0.90));
+            new Attack(14.0, 14.0, 0.24, 0.48, 0.90)),
+
+    /**
+     * Ennemi D : sanglier qui patrouille puis charge en ligne droite quand le joueur est devant lui
+     * (voir {@link BoarBehavior}). Il blesse au contact. Vaincu en 2 sauts dessus ou 3 flèches.
+     */
+    BOAR('P', 26, 18, 26.0, 3, 2, 1, 3, new BoarBehavior(), null);
 
     /**
      * Attaque au corps à corps. Les durées sont en secondes, les distances en pixels.

@@ -144,6 +144,23 @@ class Level02Test {
     }
 
     @Test
+    void boarsAreOnlyInTheForestAndStandOnEarth() {
+        long boars = 0;
+        for (Level.EnemySpawn spawn : two.getEnemySpawns()) {
+            if (spawn.type() != EnemyType.BOAR) {
+                continue;
+            }
+            boars++;
+            assertEquals(io.github.raherinjaka.platformer.model.level.Zone.FOREST, two.zoneAt(spawn.col()),
+                    "sanglier hors de la forêt : " + spawn);
+            assertEquals(TileType.SOLID, two.getTile(spawn.col(), spawn.row() + 1),
+                    "un sanglier se pose sur de la terre : " + spawn);
+        }
+        assertTrue(boars >= 1, "au moins un sanglier au niveau 2");
+        assertEquals(0, count(one).getOrDefault(EnemyType.BOAR, 0), "le niveau 1 ne change pas");
+    }
+
+    @Test
     void waterTrapsExistInTheForestTheDescentAndTheCave() {
         boolean forest = false;
         boolean cave = false;

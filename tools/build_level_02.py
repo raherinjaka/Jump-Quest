@@ -3,16 +3,16 @@
 
 Usage (depuis la racine du dépôt) :  python3 tools/build_level_02.py
 
-Ce script écrit la PREMIÈRE version du niveau (LOT 2). Après les lots suivants (sanglier,
-escargot, équilibrage), le fichier .txt peut aussi être modifié à la main : dans ce cas ne relancez
-pas le script, il écraserait vos changements.
+Ce script écrit la version du niveau tenue À JOUR jusqu'au LOT 3 (LOT 2 + deux sangliers de
+départ). Dès que le fichier .txt est modifié à la main (LOT 6, équilibrage), ne relancez plus le
+script, il écraserait vos changements : choisissez UNE des deux sources.
 
 Structure (colonnes à partir de 0, 406 colonnes, 34 lignes, départ S colonne 3, arrivée F colonne 403) :
-    0 - 150   forêt : herbe, étangs (eau piège), collines, piques, gobelins et vers
+    0 - 150   forêt : herbe, étangs (eau piège), collines, piques, gobelins, vers, un sanglier
   150 - 185   descente en escaliers de terre vers la ruche (ponts d'eau piège)
   185 - 372   caverne (ruche) : sol de miel, abeilles, piques, bassins et gouffres ; elle remonte
               de 14 lignes entre les colonnes 322 et 372
-  372 - 403   sortie à l'air libre : environ 30 m de course puis la ligne d'arrivée F
+  372 - 403   sortie à l'air libre : environ 30 m de course (un gobelin, un sanglier) puis F
 """
 import math
 import os
@@ -217,6 +217,10 @@ for c in (29, 46, 71, 94, 118, 133):
 for c in (55, 110):
     block(c, 'B')
 
+# sanglier (P) de départ (LOT 3) : seule longue ligne droite de la forêt, avant le premier étang ;
+# le vrai placement se fera au LOT 6
+enemy('P', 19)
+
 # gobelins (G) et vers (W) : sur terre ferme, hors des bords
 for c in (16, 32, 47, 57, 69, 83, 93, 102, 112, 125, 131, 140):
     enemy('G', c)
@@ -297,6 +301,7 @@ for i in range(7):
 
 # ---- sortie : 30 m de course
 enemy('G', 388)
+enemy('P', 397)   # sanglier de la sortie : face au joueur avant la ligne d'arrivée (LOT 3)
 coin_run(374, 399, 1)
 for c in (380, 394):
     if grid[top[c] - 1][c] == '.':
@@ -319,7 +324,7 @@ def write(path):
         "; Terrain : .=vide #=terre M=miel N=pierre ==planche ~=branche (traversable par-dessous)",
         ";           R=rocher B=jarre ^=piques E=EAU PIEGE (mortelle comme les piques) S=depart F=arrivee",
         "; Objets  : C=piece",
-        "; Ennemis : G=gobelin (au sol) A=abeille (dans le vide) W=ver (embusque au sol)",
+        "; Ennemis : G=gobelin (au sol) A=abeille (dans le vide) W=ver (embusque au sol) P=sanglier (au sol)",
         "; Decors  : Y=fleurs H=grande ruche h=petite ruche (sans collision)",
         "; Zones   : les lignes @zone <foret|caverne> <colonne> changent le fond a partir de la colonne",
         ";           (la premiere colonne du fichier est la colonne 0) ; sans directive : foret.",
@@ -341,5 +346,5 @@ if __name__ == '__main__':
         out = sys.argv[1]
     write(out)
     flat = ''.join(''.join(r) for r in grid)
-    print(f"{WIDTH}x{HEIGHT} ; G={flat.count('G')} A={flat.count('A')} W={flat.count('W')} "
+    print(f"{WIDTH}x{HEIGHT} ; G={flat.count('G')} A={flat.count('A')} W={flat.count('W')} P={flat.count('P')} "
           f"C={flat.count('C')} ^={flat.count('^')} E={flat.count('E')}")

@@ -32,6 +32,7 @@ public final class EventSounds {
                 case ENEMY_KILLED -> sounds.add(deathSoundFor(event.enemyType()));
                 case ENEMY_ATTACK -> attackSoundFor(event.enemyType()).ifPresent(sounds::add);
                 case ENEMY_EMERGE -> emergeSoundFor(event.enemyType()).ifPresent(sounds::add);
+                case ENEMY_ALERT -> alertSoundFor(event.enemyType()).ifPresent(sounds::add);
                 case WIN -> {
                     // La victoire lance la musique dédiée (/audio/music/Win.wav).
                 }
@@ -51,6 +52,7 @@ public final class EventSounds {
             case GOBLIN -> SoundEffect.GOBLIN_DIE;
             case BEE -> SoundEffect.BEE_DIE;
             case WORM -> SoundEffect.ENEMY_DEATH;
+            case BOAR -> SoundEffect.BOAR_DIE;
         };
     }
 
@@ -62,7 +64,16 @@ public final class EventSounds {
             case GOBLIN -> Optional.of(SoundEffect.GOBLIN_ATTACK);
             case BEE -> Optional.of(SoundEffect.BEE_ATTACK);
             case WORM -> Optional.of(SoundEffect.WORM_ATTACK);
+            case BOAR -> Optional.empty(); // il blesse par contact, sans geste d'attaque
         };
+    }
+
+    /** Souffle du sanglier quand il repère le joueur, juste avant de charger. */
+    private static Optional<SoundEffect> alertSoundFor(EnemyType type) {
+        if (type == EnemyType.BOAR) {
+            return Optional.of(SoundEffect.BOAR_SNORT);
+        }
+        return Optional.empty();
     }
 
     private static Optional<SoundEffect> emergeSoundFor(EnemyType type) {

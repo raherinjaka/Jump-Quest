@@ -1,11 +1,21 @@
 package io.github.raherinjaka.platformer.model.enemy;
 
+import io.github.raherinjaka.platformer.model.Entity;
 import io.github.raherinjaka.platformer.model.level.Level;
 
 /** Stratégie de déplacement d'un ennemi. Les implémentations sont sans état et partagées. */
 public interface EnemyBehavior {
 
     void update(Enemy enemy, Level level, double dt);
+
+    /**
+     * Comme {@link #update(Enemy, Level, double)}, en connaissant le joueur ({@code target},
+     * éventuellement {@code null}). Par défaut le joueur est ignoré ; un comportement qui
+     * réagit à lui (charge du sanglier) surcharge cette méthode.
+     */
+    default void update(Enemy enemy, Level level, Entity target, double dt) {
+        update(enemy, level, dt);
+    }
 
     /**
      * Vrai si l'ennemi marche sur le sol : il doit alors être posé sur une tuile solide et son

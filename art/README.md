@@ -17,6 +17,7 @@ Copies utilisées dans `src/main/resources/tiles/forest/` :
 | `forest.png` | `Trees/Background.png` |
 | `hive.png` | `Assets/Hive.png` |
 | `../../sprites/bee.png` | `Mob/Small Bee/` : vol, attaque et coup reçu, assemblés en 3 lignes |
+| `../../sprites/boar.png` | `Mob/Boar/` : marche, course (charge), repos et coup reçu, cases de 48x32 assemblées en 4 lignes par `tools/build_boar_assets.py` (variantes White et Black non utilisées) |
 
 ## Sons
 
@@ -24,6 +25,7 @@ Copies utilisées dans `src/main/resources/tiles/forest/` :
 |---|---|---|
 | `audio/*.wav` (hors musique) | @Shades, https://soundcloud.com/noshades | Usage libre avec crédit (voir `audio/README.txt`) |
 | `audio/pixel_sprinter_loop.wav` | À compléter | À compléter |
+| `src/main/resources/audio/sfx/boar_snort.wav`, `boar_die.wav` | Synthèse maison, générés par `tools/build_boar_sounds.py` (aucun échantillon extérieur) | Créés pour le projet, aucune restriction |
 
 Les sons utilisés par le jeu sont dans `src/main/resources/audio/`. La musique d'accueil
 (`music/menu.wav`) est une copie de `pixel_sprinter_loop.wav` convertie en PCM 16 bits.

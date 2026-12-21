@@ -46,6 +46,30 @@ class EventSoundsTest {
     }
 
     @Test
+    void boarSnortsWhenItSpotsThePlayerAndHasItsOwnDeathSoundButNoAttackSound() {
+        assertEquals(Set.of(SoundEffect.BOAR_SNORT), EventSounds.soundsFor(List.of(
+                new GameEvent(GameEvent.Type.ENEMY_ALERT, 0, 0, EnemyType.BOAR))));
+        assertEquals(Set.of(SoundEffect.BOAR_DIE), EventSounds.soundsFor(List.of(
+                new GameEvent(GameEvent.Type.ENEMY_KILLED, 0, 0, 3, EnemyType.BOAR))));
+        assertEquals(Set.of(), EventSounds.soundsFor(List.of(
+                new GameEvent(GameEvent.Type.ENEMY_ATTACK, 0, 0, EnemyType.BOAR))));
+        assertEquals(Set.of(SoundEffect.ENEMY_HIT), EventSounds.soundsFor(List.of(
+                new GameEvent(GameEvent.Type.ENEMY_HIT, 0, 0, EnemyType.BOAR))));
+    }
+
+    @Test
+    void onlyTheBoarMakesASoundWhenItAlerts() {
+        for (EnemyType type : EnemyType.values()) {
+            Set<SoundEffect> sounds = EventSounds.soundsFor(List.of(
+                    new GameEvent(GameEvent.Type.ENEMY_ALERT, 0, 0, type)));
+            assertEquals(type == EnemyType.BOAR ? Set.of(SoundEffect.BOAR_SNORT) : Set.of(), sounds,
+                    type.name());
+        }
+        assertEquals(Set.of(), EventSounds.soundsFor(List.of(
+                new GameEvent(GameEvent.Type.ENEMY_ALERT, 0, 0))));
+    }
+
+    @Test
     void enemySpecificAttackAndDeathSounds() {
         assertEquals(
                 Set.of(SoundEffect.GOBLIN_ATTACK, SoundEffect.GOBLIN_DIE),
