@@ -18,6 +18,8 @@ public enum SoundEffect {
     WORM_ATTACK("worm_attack"),
     BOAR_SNORT("boar_snort"),
     BOAR_DIE("boar_die"),
+    SNAIL_HIDE("snail_hide"),
+    SNAIL_DIE("snail_die"),
     GAME_OVER("game_over"),
     CLICK("click");
 

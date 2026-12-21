@@ -13,8 +13,8 @@ public final class Arrow extends Entity {
     public static final int HEIGHT = 5;
 
     private static final double SPEED = 260.0;
-    /** Portée : 10 tuiles. */
-    private static final double MAX_RANGE_PX = 160.0;
+    /** Portée : 10 tuiles (publique : l'escargot sait de quelle distance une flèche l'atteint). */
+    public static final double MAX_RANGE_PX = 160.0;
     private static final double EPSILON = 0.001;
 
     private double travelled;

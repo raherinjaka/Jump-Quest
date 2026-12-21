@@ -3,14 +3,14 @@
 
 Usage (depuis la racine du dépôt) :  python3 tools/build_level_02.py
 
-Ce script écrit la version du niveau tenue À JOUR jusqu'au LOT 3 (LOT 2 + deux sangliers de
-départ). Dès que le fichier .txt est modifié à la main (LOT 6, équilibrage), ne relancez plus le
+Ce script écrit la version du niveau tenue À JOUR jusqu'au LOT 4 (LOT 2 + deux sangliers de
+départ + six escargots de départ dans la caverne). Dès que le fichier .txt est modifié à la main (LOT 6, équilibrage), ne relancez plus le
 script, il écraserait vos changements : choisissez UNE des deux sources.
 
 Structure (colonnes à partir de 0, 406 colonnes, 34 lignes, départ S colonne 3, arrivée F colonne 403) :
     0 - 150   forêt : herbe, étangs (eau piège), collines, piques, gobelins, vers, un sanglier
   150 - 185   descente en escaliers de terre vers la ruche (ponts d'eau piège)
-  185 - 372   caverne (ruche) : sol de miel, abeilles, piques, bassins et gouffres ; elle remonte
+  185 - 372   caverne (ruche) : sol de miel, abeilles, escargots, piques, bassins et gouffres ; elle remonte
               de 14 lignes entre les colonnes 322 et 372
   372 - 403   sortie à l'air libre : environ 30 m de course (un gobelin, un sanglier) puis F
 """
@@ -170,7 +170,7 @@ def block(c, ch):
 
 
 def enemy(sym, c, row=None):
-    """Ennemi au sol (G, W) sur le sol de sa colonne, ou ennemi volant (A) à une ligne donnée."""
+    """Ennemi au sol (G, W, P, Z) sur le sol de sa colonne, ou ennemi volant (A) à une ligne donnée."""
     if sym == 'A':
         put(c, row, 'A')
         return
@@ -274,6 +274,13 @@ BEES = [(190, 25), (203, 24), (210, 24),
 for c, r in BEES:
     enemy('A', c, r)
 
+# escargots de la caverne (LOT 4, premier placement ; l'équilibrage est au LOT 6) : sur du miel
+# plat, entre deux dangers, pour qu'ils aient de la place pour patrouiller.
+SNAILS = [204, 244, 267, 275, 303, 326]
+for c in SNAILS:
+    assert CAVE_START < c < CAVE_END and fill[c] == 'M', f"escargot hors du miel colonne {c}"
+    enemy('Z', c)
+
 # pièces de la caverne
 coin_run(187, 193, 1)
 coin_arc(192, 197, 26, 1)
@@ -325,6 +332,7 @@ def write(path):
         ";           R=rocher B=jarre ^=piques E=EAU PIEGE (mortelle comme les piques) S=depart F=arrivee",
         "; Objets  : C=piece",
         "; Ennemis : G=gobelin (au sol) A=abeille (dans le vide) W=ver (embusque au sol) P=sanglier (au sol)",
+        ";           Z=escargot (au sol, dans la caverne)",
         "; Decors  : Y=fleurs H=grande ruche h=petite ruche (sans collision)",
         "; Zones   : les lignes @zone <foret|caverne> <colonne> changent le fond a partir de la colonne",
         ";           (la premiere colonne du fichier est la colonne 0) ; sans directive : foret.",
@@ -347,4 +355,5 @@ if __name__ == '__main__':
     write(out)
     flat = ''.join(''.join(r) for r in grid)
     print(f"{WIDTH}x{HEIGHT} ; G={flat.count('G')} A={flat.count('A')} W={flat.count('W')} P={flat.count('P')} "
+          f"Z={flat.count('Z')} "
           f"C={flat.count('C')} ^={flat.count('^')} E={flat.count('E')}")

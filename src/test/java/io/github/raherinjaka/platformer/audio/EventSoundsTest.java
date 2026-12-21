@@ -58,15 +58,31 @@ class EventSoundsTest {
     }
 
     @Test
-    void onlyTheBoarMakesASoundWhenItAlerts() {
+    void onlyTheBoarAndTheSnailMakeASoundWhenTheyReactToThePlayer() {
         for (EnemyType type : EnemyType.values()) {
             Set<SoundEffect> sounds = EventSounds.soundsFor(List.of(
                     new GameEvent(GameEvent.Type.ENEMY_ALERT, 0, 0, type)));
-            assertEquals(type == EnemyType.BOAR ? Set.of(SoundEffect.BOAR_SNORT) : Set.of(), sounds,
-                    type.name());
+            Set<SoundEffect> expected = switch (type) {
+                case BOAR -> Set.of(SoundEffect.BOAR_SNORT);
+                case SNAIL -> Set.of(SoundEffect.SNAIL_HIDE);
+                default -> Set.of();
+            };
+            assertEquals(expected, sounds, type.name());
         }
         assertEquals(Set.of(), EventSounds.soundsFor(List.of(
                 new GameEvent(GameEvent.Type.ENEMY_ALERT, 0, 0))));
+    }
+
+    @Test
+    void snailClicksIntoItsShellAndHasItsOwnDeathSoundButNoAttackSound() {
+        assertEquals(Set.of(SoundEffect.SNAIL_HIDE), EventSounds.soundsFor(List.of(
+                new GameEvent(GameEvent.Type.ENEMY_ALERT, 0, 0, EnemyType.SNAIL))));
+        assertEquals(Set.of(SoundEffect.SNAIL_DIE), EventSounds.soundsFor(List.of(
+                new GameEvent(GameEvent.Type.ENEMY_KILLED, 0, 0, 2, EnemyType.SNAIL))));
+        assertEquals(Set.of(), EventSounds.soundsFor(List.of(
+                new GameEvent(GameEvent.Type.ENEMY_ATTACK, 0, 0, EnemyType.SNAIL))));
+        assertEquals(Set.of(SoundEffect.ENEMY_HIT), EventSounds.soundsFor(List.of(
+                new GameEvent(GameEvent.Type.ENEMY_HIT, 0, 0, EnemyType.SNAIL))));
     }
 
     @Test

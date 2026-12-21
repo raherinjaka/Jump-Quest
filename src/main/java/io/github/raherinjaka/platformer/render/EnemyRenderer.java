@@ -72,6 +72,8 @@ final class EnemyRenderer {
     private final Map<EnemyType, Look> looks = new EnumMap<>(EnemyType.class);
     /** Planche du sanglier (cases 48x32, voir {@link BoarAnimation}), {@code null} si absente. */
     private final SpriteSheet boarSheet;
+    /** Planche de l'escargot (cases 48x32, voir {@link SnailAnimation}), {@code null} si absente. */
+    private final SpriteSheet snailSheet;
     private final List<Defeat> defeats = new ArrayList<>();
     private final HudRenderer text;
 
@@ -84,6 +86,7 @@ final class EnemyRenderer {
         registerFlyer(EnemyType.BEE, "/sprites/bee.png");
         registerWorm(EnemyType.WORM, "/sprites/worm.png");
         this.boarSheet = loadBoarSheet();
+        this.snailSheet = loadSnailSheet();
     }
 
     void update(World world, double dt) {
@@ -117,6 +120,10 @@ final class EnemyRenderer {
                 drawBoar(gc, enemy, centerX, bottom);
                 continue;
             }
+            if (enemy.getType() == EnemyType.SNAIL && snailSheet != null) {
+                drawSnail(gc, enemy, centerX, bottom);
+                continue;
+            }
             Look look = looks.get(enemy.getType());
             if (look == null) {
                 gc.setFill(Color.web("#16a34a"));
@@ -145,6 +152,37 @@ final class EnemyRenderer {
         boarSheet.drawTile(gc, frame.col(), frame.row(),
                 centerX - BoarAnimation.CELL_WIDTH / 2, bottom - BoarAnimation.FOOT_LINE,
                 enemy.isFacingRight());
+    }
+
+    /**
+     * L'escargot regarde vers la gauche dans sa planche : on la retourne quand il va vers la droite.
+     * Il clignote pendant la pause qui suit un coup encaissé. Rentré dans sa coquille, il reste
+     * dessiné (c'est seulement son corps qui devient intouchable).
+     */
+    private void drawSnail(GraphicsContext gc, Enemy enemy, int centerX, int bottom) {
+        SnailAnimation.Frame frame = SnailAnimation.frameOf(enemy);
+        boolean blinkOff = enemy.isRecovering()
+                && (int) (enemy.getAge() / BLINK_PERIOD) % 2 == 0;
+        if (blinkOff) {
+            gc.setGlobalAlpha(BLINK_ALPHA);
+        }
+        snailSheet.drawTile(gc, frame.col(), frame.row(),
+                centerX - SnailAnimation.CELL_WIDTH / 2, bottom - SnailAnimation.FOOT_LINE,
+                enemy.isFacingRight());
+        if (blinkOff) {
+            gc.setGlobalAlpha(1.0);
+        }
+    }
+
+    private static SpriteSheet loadSnailSheet() {
+        try {
+            return SpriteSheet.load(SnailAnimation.SHEET_PATH,
+                    SnailAnimation.CELL_WIDTH, SnailAnimation.CELL_HEIGHT);
+        } catch (IOException e) {
+            System.out.println("Info : " + SnailAnimation.SHEET_PATH
+                    + " absent, escargot dessiné en rectangle.");
+            return null;
+        }
     }
 
     private static SpriteSheet loadBoarSheet() {
@@ -222,6 +260,14 @@ final class EnemyRenderer {
                 if (frame != null) {
                     boarSheet.drawTile(gc, frame.col(), frame.row(),
                             x - BoarAnimation.CELL_WIDTH / 2, y - BoarAnimation.FOOT_LINE,
+                            defeat.facingRight);
+                }
+            } else if (defeat.type == EnemyType.SNAIL && snailSheet != null) {
+                // L'escargot s'affaisse puis clignote en blanc (ligne « mort » de sa planche).
+                SnailAnimation.Frame frame = SnailAnimation.defeatFrameAt(defeat.age);
+                if (frame != null) {
+                    snailSheet.drawTile(gc, frame.col(), frame.row(),
+                            x - SnailAnimation.CELL_WIDTH / 2, y - SnailAnimation.FOOT_LINE,
                             defeat.facingRight);
                 }
             } else {

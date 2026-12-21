@@ -53,6 +53,7 @@ public final class EventSounds {
             case BEE -> SoundEffect.BEE_DIE;
             case WORM -> SoundEffect.ENEMY_DEATH;
             case BOAR -> SoundEffect.BOAR_DIE;
+            case SNAIL -> SoundEffect.SNAIL_DIE;
         };
     }
 
@@ -65,13 +66,20 @@ public final class EventSounds {
             case BEE -> Optional.of(SoundEffect.BEE_ATTACK);
             case WORM -> Optional.of(SoundEffect.WORM_ATTACK);
             case BOAR -> Optional.empty(); // il blesse par contact, sans geste d'attaque
+            case SNAIL -> Optional.empty(); // il blesse par contact, sans geste d'attaque
         };
     }
 
-    /** Souffle du sanglier quand il repère le joueur, juste avant de charger. */
+    /**
+     * Réaction d'un ennemi au joueur : souffle du sanglier qui le repère juste avant de charger,
+     * claquement de l'escargot qui rentre dans sa coquille.
+     */
     private static Optional<SoundEffect> alertSoundFor(EnemyType type) {
         if (type == EnemyType.BOAR) {
             return Optional.of(SoundEffect.BOAR_SNORT);
+        }
+        if (type == EnemyType.SNAIL) {
+            return Optional.of(SoundEffect.SNAIL_HIDE);
         }
         return Optional.empty();
     }

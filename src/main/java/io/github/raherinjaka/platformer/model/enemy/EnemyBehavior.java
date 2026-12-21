@@ -1,5 +1,6 @@
 package io.github.raherinjaka.platformer.model.enemy;
 
+import io.github.raherinjaka.platformer.model.Arrow;
 import io.github.raherinjaka.platformer.model.Entity;
 import io.github.raherinjaka.platformer.model.level.Level;
 
@@ -15,6 +16,13 @@ public interface EnemyBehavior {
      */
     default void update(Enemy enemy, Level level, Entity target, double dt) {
         update(enemy, level, dt);
+    }
+
+    /**
+     * Appelée quand le joueur vient de tirer {@code arrow}. Par défaut l'ennemi ne réagit pas ;
+     * l'escargot rentre dans sa coquille si la flèche part vers lui.
+     */
+    default void onArrowFired(Enemy enemy, Arrow arrow) {
     }
 
     /**

@@ -161,6 +161,23 @@ class Level02Test {
     }
 
     @Test
+    void snailsAreOnlyInTheCaveAndStandOnSolidGround() {
+        long snails = 0;
+        for (Level.EnemySpawn spawn : two.getEnemySpawns()) {
+            if (spawn.type() != EnemyType.SNAIL) {
+                continue;
+            }
+            snails++;
+            assertEquals(io.github.raherinjaka.platformer.model.level.Zone.CAVERN, two.zoneAt(spawn.col()),
+                    "escargot hors de la caverne : " + spawn);
+            assertTrue(two.getTile(spawn.col(), spawn.row() + 1).isSolid(),
+                    "un escargot se pose sur du solide : " + spawn);
+        }
+        assertTrue(snails >= 3, "plusieurs escargots dans la caverne : " + snails);
+        assertEquals(0, count(one).getOrDefault(EnemyType.SNAIL, 0), "le niveau 1 ne change pas");
+    }
+
+    @Test
     void waterTrapsExistInTheForestTheDescentAndTheCave() {
         boolean forest = false;
         boolean cave = false;

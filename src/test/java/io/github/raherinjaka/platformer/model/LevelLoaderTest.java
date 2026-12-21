@@ -46,4 +46,25 @@ class LevelLoaderTest {
 
         assertTrue(e.getMessage().contains("sans sol"), e.getMessage());
     }
+
+    @Test
+    void theSymbolZLoadsASnailStandingOnSolidGround() throws IOException {
+        Level level = new TextLevelLoader(16).load(
+                new LevelDescriptor("t", "T", 8, "/levels-test/snail_ok.txt"));
+
+        assertEquals(1, level.getEnemySpawns().size());
+        Level.EnemySpawn snail = level.getEnemySpawns().get(0);
+        assertEquals(EnemyType.SNAIL, snail.type());
+        assertEquals(5, snail.col());
+        assertEquals(2, snail.row());
+        assertEquals(TileType.EMPTY, level.getTile(snail.col(), snail.row()));
+    }
+
+    @Test
+    void aSnailWithoutSolidGroundBelowIsRejected() {
+        IOException e = assertThrows(IOException.class, () -> new TextLevelLoader(16).load(
+                new LevelDescriptor("t", "T", 8, "/levels-test/snail_no_ground.txt")));
+
+        assertTrue(e.getMessage().contains("sans sol"), e.getMessage());
+    }
 }

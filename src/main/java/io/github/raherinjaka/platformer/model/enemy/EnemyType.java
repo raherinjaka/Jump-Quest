@@ -33,7 +33,14 @@ public enum EnemyType {
      * Ennemi D : sanglier qui patrouille puis charge en ligne droite quand le joueur est devant lui
      * (voir {@link BoarBehavior}). Il blesse au contact. Vaincu en 2 sauts dessus ou 3 flèches.
      */
-    BOAR('P', 26, 18, 26.0, 3, 2, 1, 3, new BoarBehavior(), null);
+    BOAR('P', 26, 18, 26.0, 3, 2, 1, 3, new BoarBehavior(), null),
+
+    /**
+     * Ennemi E : escargot de la caverne, très lent, qui blesse au contact. Il rentre dans sa
+     * coquille (invulnérable un moment) quand le joueur s'approche ou lui tire dessus ; une fois
+     * ressorti, un saut sur la tête ou 2 flèches suffisent (voir {@link SnailBehavior}).
+     */
+    SNAIL('Z', 22, 16, 8.0, 2, 2, 1, 2, new SnailBehavior(), null);
 
     /**
      * Attaque au corps à corps. Les durées sont en secondes, les distances en pixels.

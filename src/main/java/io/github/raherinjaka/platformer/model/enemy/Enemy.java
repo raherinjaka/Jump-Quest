@@ -1,5 +1,6 @@
 package io.github.raherinjaka.platformer.model.enemy;
 
+import io.github.raherinjaka.platformer.model.Arrow;
 import io.github.raherinjaka.platformer.model.Entity;
 import io.github.raherinjaka.platformer.model.level.Level;
 import java.util.Objects;
@@ -26,7 +27,14 @@ public final class Enemy extends Entity {
         /** Course en ligne droite jusqu'à un obstacle, un bord ou la distance maximale (sanglier). */
         CHARGE,
         /** Immobile et essoufflé après une charge (sanglier). */
-        REST
+        REST,
+        /**
+         * Rentré dans sa coquille (escargot) : invulnérable et inoffensif, les flèches le traversent.
+         * L'action couvre la fermeture de la coquille puis l'attente à l'abri.
+         */
+        SHELL,
+        /** Sort de sa coquille (escargot) : de nouveau vulnérable, encore immobile. */
+        UNSHELL
     }
 
     /** Tolérance au-dessus de la tête : un joueur qui saute par-dessus ne déclenche rien. */
@@ -143,14 +151,33 @@ public final class Enemy extends Entity {
         }
     }
 
-    /** Vrai si l'ennemi est en vie, visible et peut encaisser un coup. */
+    /**
+     * Vrai si l'ennemi est en vie, visible, hors de sa coquille et peut encaisser un coup.
+     * Un ennemi qui ne peut pas être touché ne blesse pas non plus au contact.
+     */
     public boolean canBeHit() {
-        return alive && action != Action.HIDDEN && recoveryLeft <= 0.0;
+        return alive && action != Action.HIDDEN && action != Action.SHELL && recoveryLeft <= 0.0;
     }
 
     /** Vrai si l'ennemi est caché sous le sol. */
     public boolean isHidden() {
         return action == Action.HIDDEN;
+    }
+
+    /** Vrai si l'ennemi est rentré dans sa coquille : toujours dessiné, mais intouchable (escargot). */
+    public boolean isShelled() {
+        return action == Action.SHELL;
+    }
+
+    /**
+     * Prévient l'ennemi que le joueur vient de tirer une flèche : certains comportements s'en
+     * protègent (l'escargot se cache). Sans effet pour un ennemi mort.
+     */
+    public void onArrowFired(Arrow arrow) {
+        Objects.requireNonNull(arrow, "arrow requis");
+        if (alive) {
+            type.behavior().onArrowFired(this, arrow);
+        }
     }
 
     /**
@@ -217,7 +244,10 @@ public final class Enemy extends Entity {
         return true;
     }
 
-    /** Renvoie {@code true} une seule fois lorsque l'ennemi repère le joueur et se prépare à charger. */
+    /**
+     * Renvoie {@code true} une seule fois lorsque l'ennemi réagit au joueur : le sanglier qui le
+     * repère et se prépare à charger, l'escargot qui rentre dans sa coquille.
+     */
     public boolean consumeAlerted() {
         if (!alertPending) {
             return false;
@@ -309,6 +339,22 @@ public final class Enemy extends Entity {
     void resumePatrol(double walkVx) {
         setVx(walkVx);
         switchTo(Action.WALK);
+    }
+
+    /**
+     * Rentre dans sa coquille sans changer de sens ; {@link #consumeAlerted()} le signale une
+     * fois (c'est le moment du bruit de coquille).
+     */
+    void beginShell() {
+        setVx(0.0);
+        switchTo(Action.SHELL);
+        alertPending = true;
+    }
+
+    /** Commence à sortir de sa coquille : vulnérable, encore immobile. */
+    void beginUnshell() {
+        setVx(0.0);
+        switchTo(Action.UNSHELL);
     }
 
     /** Position X au début de l'action en cours (sert à mesurer la distance d'une charge). */

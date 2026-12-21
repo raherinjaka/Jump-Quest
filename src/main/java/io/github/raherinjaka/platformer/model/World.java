@@ -171,10 +171,7 @@ public final class World {
             double maxRange = enemy.isHidden() ? EMERGE_ACTIVATION_DISTANCE : ACTIVATION_DISTANCE;
             if (Math.abs(enemy.getX() - player.getX()) < maxRange) {
                 enemy.update(level, player, dt);
-                if (enemy.consumeAlerted()) {
-                    events.add(new GameEvent(GameEvent.Type.ENEMY_ALERT,
-                            enemy.getCenterX(), enemy.getY() + enemy.getHeight(), enemy.getType()));
-                }
+                emitAlertIfAny(enemy);
                 if (enemy.consumeEmerged()) {
                     enemy.faceToward(player);
                     events.add(new GameEvent(GameEvent.Type.ENEMY_EMERGE,
@@ -183,6 +180,14 @@ public final class World {
             } else {
                 enemy.capturePreviousPosition();
             }
+        }
+    }
+
+    /** Signale par un événement l'ennemi qui vient de réagir au joueur (souffle, coquille). */
+    private void emitAlertIfAny(Enemy enemy) {
+        if (enemy.consumeAlerted()) {
+            events.add(new GameEvent(GameEvent.Type.ENEMY_ALERT,
+                    enemy.getCenterX(), enemy.getY() + enemy.getHeight(), enemy.getType()));
         }
     }
 
@@ -312,6 +317,11 @@ public final class World {
         if (!arrow.isBlocked(level)) {
             arrows.add(arrow);
             player.useArrow();
+            // Les ennemis qui se protègent des flèches (escargot) réagissent au tir.
+            for (Enemy enemy : enemies) {
+                enemy.onArrowFired(arrow);
+                emitAlertIfAny(enemy);
+            }
         }
     }
 

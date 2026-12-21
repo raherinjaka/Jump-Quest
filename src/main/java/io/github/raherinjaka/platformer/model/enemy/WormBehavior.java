@@ -76,7 +76,7 @@ public final class WormBehavior implements EnemyBehavior {
                     enemy.hideFor(nextHideDelay());
                 }
             }
-            case JUMP, ATTACK, ALERT, CHARGE, REST -> { }
+            case JUMP, ATTACK, ALERT, CHARGE, REST, SHELL, UNSHELL -> { }
         }
     }
 

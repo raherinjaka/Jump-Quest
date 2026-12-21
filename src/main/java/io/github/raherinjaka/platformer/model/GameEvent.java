@@ -50,7 +50,10 @@ public record GameEvent(Type type, double x, double y, int value, EnemyType enem
         ENEMY_HIT,
         /** {@code x, y} : milieu des pieds d'un ennemi qui surgit du sol. */
         ENEMY_EMERGE,
-        /** {@code x, y} : milieu des pieds d'un ennemi qui vient de repérer le joueur (sanglier). */
+        /**
+         * {@code x, y} : milieu des pieds d'un ennemi qui vient de réagir au joueur : le sanglier qui
+         * le repère avant de charger, l'escargot qui rentre dans sa coquille.
+         */
         ENEMY_ALERT,
         /** Ligne d'arrivée atteinte. */
         WIN
