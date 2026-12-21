@@ -29,6 +29,8 @@ public final class DecorAtlas {
     /** Pieu en bois, tronqué à 12 px : la base est plantée dans le sol. */
     public static final Region STAKE = new Region(342, 256, 5, 12);
     public static final Region WATER = new Region(96, 300, 64, 32);
+    /** Texture sombre de la ruche, 32 x 32 px, qui se répète sans couture (fond de caverne). */
+    public static final Region CAVE_TEXTURE = new Region(56, 77, 32, 32);
 
     public static final Region GRASS_TUFT = new Region(353, 274, 14, 11);
     public static final Region MUSHROOM_SMALL = new Region(242, 241, 11, 14);
@@ -161,6 +163,18 @@ public final class DecorAtlas {
             }
         }
         return pieces;
+    }
+
+    /**
+     * Case d'eau piège {@code E} : la surface (14 px, dessinée 2 px sous le haut de la case, comme
+     * le niveau mortel de {@code PhysicsConfig}) si la case du dessus n'est pas de l'eau, sinon le corps.
+     */
+    public static Piece water(Level level, int col, int row) {
+        int sx = WATER.x() + TILE * Math.floorMod(col, WATER.width() / TILE);
+        if (level.getTile(col, row - 1) == TileType.WATER) {
+            return new Piece(new Region(sx, WATER.y() + TILE, TILE, TILE), 0, 0);
+        }
+        return new Piece(new Region(sx, WATER.y(), TILE, TILE - 2), 0, 2);
     }
 
     /** Pierre taillée : motif de 3 x 2 cases de la planche. */

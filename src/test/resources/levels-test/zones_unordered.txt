@@ -1,0 +1,7 @@
+; zones declarees dans le desordre, sans foret au debut
+@zone foret 8
+@zone caverne 3
+............
+..S.......F.
+............
+############

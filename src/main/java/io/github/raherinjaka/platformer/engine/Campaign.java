@@ -32,6 +32,8 @@ public final class Campaign {
     private final Consumer<GameResult> onFinished;
     /** Niveau où la partie commence et recommence : le premier, sauf option de test. */
     private final int startIndex;
+    /** TEMPORAIRE (test) : vies infinies dans tous les niveaux de la partie. */
+    private final boolean infiniteLives;
 
     private int index;
     private GameSession session;
@@ -60,6 +62,15 @@ public final class Campaign {
      */
     public Campaign(List<Level> levels, PlayerName playerName, Consumer<GameResult> onFinished,
             int startIndex) {
+        this(levels, playerName, onFinished, startIndex, false);
+    }
+
+    /**
+     * @param infiniteLives TEMPORAIRE (test) : vrai pour ne jamais perdre de vie
+     *                      (voir {@link InfiniteLivesOption})
+     */
+    public Campaign(List<Level> levels, PlayerName playerName, Consumer<GameResult> onFinished,
+            int startIndex, boolean infiniteLives) {
         Objects.requireNonNull(levels, "levels requis");
         if (levels.isEmpty()) {
             throw new IllegalArgumentException("Une campagne a besoin d'au moins un niveau");
@@ -71,6 +82,7 @@ public final class Campaign {
             throw new IllegalArgumentException("startIndex hors campagne : " + startIndex);
         }
         this.startIndex = startIndex;
+        this.infiniteLives = infiniteLives;
         startFromFirstLevel();
     }
 
@@ -137,6 +149,7 @@ public final class Campaign {
     private GameSession newSession() {
         World world = new World(levels.get(index),
                 new StartingScore(bankedCoins, bankedDiamonds, bankedCoinsAvailable));
+        world.setInfiniteLives(infiniteLives);
         return new GameSession(world, playerName, this::onLevelFinished);
     }
 

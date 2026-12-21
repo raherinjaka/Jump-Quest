@@ -240,7 +240,7 @@ public final class PhysicsEngine {
         for (int row = topRow; row <= bottomRow; row++) {
             for (int col = leftCol; col <= rightCol; col++) {
                 TileType tile = level.getTile(col, row);
-                double hazardTop = (row + 1) * (double) tileSize - PhysicsConfig.HAZARD_HEIGHT;
+                double hazardTop = (row + 1) * (double) tileSize - PhysicsConfig.hazardHeight(tile);
                 if (tile.isHazard() && player.getY() + player.getHeight() - 1.0 > hazardTop) {
                     return StepOutcome.HAZARD;
                 }

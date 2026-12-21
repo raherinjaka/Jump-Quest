@@ -8,6 +8,7 @@ import io.github.raherinjaka.platformer.model.GameEvent;
 import io.github.raherinjaka.platformer.model.Player;
 import io.github.raherinjaka.platformer.model.PlayerState;
 import io.github.raherinjaka.platformer.model.World;
+import io.github.raherinjaka.platformer.model.level.Level;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -99,7 +100,11 @@ public final class WorldRenderer {
         gc.setImageSmoothing(false);
         gc.scale(GameConfig.SCALE, GameConfig.SCALE);
 
-        backgroundRenderer.render(gc, camX);
+        // Un niveau de la hauteur de l'écran garde un fond fixe ; un niveau haut le fait défiler.
+        Level level = world.getLevel();
+        boolean tall = level.getHeightPixels() - camera.getViewHeight() > level.getTileSize();
+        double cavern = ZoneBlend.cavernAmount(level, camX + camera.getViewWidth() / 2.0);
+        backgroundRenderer.render(gc, camX, tall ? camY : 0, cavern);
         tileRenderer.render(gc, world.getLevel(), camX, camY,
                 camera.getViewWidth(), camera.getViewHeight());
         drawCoins(gc, world, camX, camY);

@@ -3,6 +3,7 @@ package io.github.raherinjaka.platformer.render;
 import io.github.raherinjaka.platformer.GameConfig;
 import io.github.raherinjaka.platformer.model.level.Level;
 import io.github.raherinjaka.platformer.model.level.TileType;
+import io.github.raherinjaka.platformer.model.level.Zone;
 import io.github.raherinjaka.platformer.physics.PhysicsConfig;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -98,6 +99,10 @@ public final class TileRenderer {
                 drawRegion(gc, rocks, DecorAtlas.ROCK, x, y + tile - DecorAtlas.ROCK.height());
             }
             case BARREL -> drawRegion(gc, tiles, DecorAtlas.POT, x, y);
+            case WATER -> {
+                DecorAtlas.Piece water = DecorAtlas.water(level, col, row);
+                drawRegion(gc, tiles, water.source(), x + water.dx(), y + water.dy());
+            }
             case EMPTY, SOLID -> { }
         }
     }
@@ -117,7 +122,7 @@ public final class TileRenderer {
         int tile = level.getTileSize();
         DecorAtlas.Region bush = DecorAtlas.BUSH;
         for (int col = Math.max(0, startCol - 8); col <= endCol + 8; col++) {
-            if (col % BUSH_PERIOD != 9) {
+            if (col % BUSH_PERIOD != 9 || level.zoneAt(col) == Zone.CAVERN) {
                 continue;
             }
             int surface = groundSurfaceRow(level, col);
@@ -143,6 +148,9 @@ public final class TileRenderer {
         DecorAtlas.Region water = DecorAtlas.WATER;
         int y = level.getHeightPixels() - water.height() - camY;
         for (int col = startCol; col <= endCol; col++) {
+            if (level.zoneAt(col) == Zone.CAVERN) {
+                continue; // pas d'eau décorative dans la ruche
+            }
             boolean nearPit = false;
             for (int c = Math.max(0, col - 1); c <= Math.min(level.getWidthTiles() - 1, col + 1); c++) {
                 nearPit |= level.getTile(c, bottomRow) == TileType.EMPTY;
@@ -160,7 +168,7 @@ public final class TileRenderer {
         int first = Math.max(1, startCol - TREE_MARGIN_COLS);
         int last = Math.min(level.getWidthTiles() - 2, endCol + TREE_MARGIN_COLS);
         for (int col = first; col <= last; col++) {
-            if (col % TREE_PERIOD != 4) {
+            if (col % TREE_PERIOD != 4 || level.zoneAt(col) == Zone.CAVERN) {
                 continue;
             }
             int surface = groundSurfaceRow(level, col);
@@ -180,7 +188,7 @@ public final class TileRenderer {
         int tile = level.getTileSize();
         for (int col = startCol; col <= endCol; col++) {
             DecorAtlas.Region plant = plantFor(col);
-            if (plant == null) {
+            if (plant == null || level.zoneAt(col) == Zone.CAVERN) {
                 continue;
             }
             for (int row = Math.max(1, startRow); row <= endRow; row++) {

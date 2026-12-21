@@ -49,17 +49,23 @@ class Level02Test {
         return total;
     }
 
-    /** Colonnes sans aucun sol (trous) sur la ligne la plus basse : un trou compte une fois. */
+    /**
+     * Passages dangereux en bas ou au ras du sol : gouffres sans sol sur la ligne la plus basse et
+     * étangs (colonnes contenant de l'eau). Une suite de colonnes voisines compte pour un seul.
+     */
     private static int pits(Level level) {
         int bottom = level.getHeightTiles() - 1;
         int pits = 0;
         boolean inPit = false;
         for (int col = 0; col < level.getWidthTiles(); col++) {
-            boolean empty = !level.getTile(col, bottom).isSolid();
-            if (empty && !inPit) {
+            boolean dangerous = !level.getTile(col, bottom).isSolid();
+            for (int row = 0; row < level.getHeightTiles() && !dangerous; row++) {
+                dangerous = level.getTile(col, row) == TileType.WATER;
+            }
+            if (dangerous && !inPit) {
                 pits++;
             }
-            inPit = empty;
+            inPit = dangerous;
         }
         return pits;
     }
@@ -115,5 +121,94 @@ class Level02Test {
     void theStartIsOnTheLeftAndTheFinishLineIsFarOnTheRight() {
         assertTrue(two.getSpawnX() < 16 * 10);
         assertTrue(two.getFinishCol() > two.getWidthTiles() - 10);
+    }
+
+    @Test
+    void levelTwoIsMadeOfForestThenCaveThenAFreshAirRun() {
+        assertEquals(185, two.getZones().get(1).col());
+        assertEquals(372, two.getZones().get(2).col());
+        assertTrue(two.getFinishCol() - 372 >= 10, "au moins 10 m de course à l'air libre avant l'arrivée");
+    }
+
+    @Test
+    void theCaveIsFullOfBeesAndTheForestHasNone() {
+        long caveBees = 0;
+        for (Level.EnemySpawn spawn : two.getEnemySpawns()) {
+            boolean cave = two.zoneAt(spawn.col()) == io.github.raherinjaka.platformer.model.level.Zone.CAVERN;
+            if (spawn.type() == EnemyType.BEE) {
+                assertTrue(cave, "abeille hors de la caverne : " + spawn);
+                caveBees++;
+            }
+        }
+        assertTrue(caveBees >= 20, "beaucoup d'abeilles attendues dans la caverne : " + caveBees);
+    }
+
+    @Test
+    void waterTrapsExistInTheForestTheDescentAndTheCave() {
+        boolean forest = false;
+        boolean cave = false;
+        boolean descent = false;
+        for (int row = 0; row < two.getHeightTiles(); row++) {
+            for (int col = 0; col < two.getWidthTiles(); col++) {
+                if (two.getTile(col, row) == TileType.WATER) {
+                    forest |= col < 150;
+                    descent |= col >= 150 && col < 185;
+                    cave |= col >= 185 && col < 372;
+                }
+            }
+        }
+        assertTrue(forest && descent && cave);
+    }
+
+    @Test
+    void theCeilingIsSolidAboveTheCaveAndOpenSkyAboveTheForest() {
+        for (int col = 190; col < 370; col += 7) {
+            assertTrue(two.getTile(col, 0).isSolid(), "plafond de miel colonne " + col);
+        }
+        for (int col = 5; col < 140; col += 7) {
+            assertEquals(TileType.EMPTY, two.getTile(col, 0), "ciel colonne " + col);
+        }
+    }
+
+    @Test
+    void theDescentLosesAboutFourteenRowsAndTheClimbGetsThemBack() {
+        int forestTop = firstSolidRow(two, 5);
+        int caveFloor = firstSolidRow(two, 190);
+        int exit = firstSolidRow(two, 380);
+        assertEquals(14, forestTop);
+        assertEquals(28, caveFloor);
+        assertEquals(forestTop, exit);
+    }
+
+    @Test
+    void noStepOnTheMainPathIsHigherThanTwoRows() {
+        // Une marche de plus de 2 lignes (32 px) ne se saute pas : on vérifie chaque colonne voisine
+        // hors gouffres et étangs.
+        for (int col = 1; col < two.getWidthTiles(); col++) {
+            int left = firstSolidRow(two, col - 1);
+            int right = firstSolidRow(two, col);
+            if (left >= two.getHeightTiles() || right >= two.getHeightTiles()) {
+                continue;
+            }
+            assertTrue(left - right <= 2, "marche trop haute colonne " + col + " : " + (left - right));
+        }
+    }
+
+    /** Première ligne solide d'une colonne, en ignorant le plafond de la caverne et l'eau. */
+    private static int firstSolidRow(Level level, int col) {
+        int row = 0;
+        // On saute le plafond (miel suspendu depuis le haut du niveau).
+        while (row < level.getHeightTiles() && level.getTile(col, row).isSolid()) {
+            row++;
+        }
+        for (; row < level.getHeightTiles(); row++) {
+            if (level.getTile(col, row).isSolid()) {
+                return row;
+            }
+            if (level.getTile(col, row) == TileType.WATER) {
+                return row + 2; // le fond de l'étang
+            }
+        }
+        return level.getHeightTiles();
     }
 }

@@ -17,7 +17,13 @@ import java.util.Objects;
  * '^' pique, 'R' rocher, 'B' jarre, 'M' miel, 'N' pierre, '~' branche, 'C' pièce, 'G' gobelin,
  * 'A' abeille, 'W' ver, 'S' point de départ (unique), 'F' ligne d'arrivée.
  * Décors sans collision : 'H' grande ruche, 'h' petite ruche, 'Y' fleurs, 'U' champignon, 'K' coffre.
- * Les lignes commençant par ';' sont des commentaires.
+ * Eau piège : 'E' (mortelle comme les piques).
+ *
+ * <p>Les lignes commençant par ';' sont des commentaires. Les lignes commençant par '@' sont des
+ * directives, jamais des lignes de grille : {@code @zone caverne 150} fait commencer la zone
+ * « caverne » à la colonne 150 (la première colonne du fichier est la colonne 0) ; elle dure
+ * jusqu'à la directive suivante. Noms de zones : {@code foret}, {@code caverne}. Sans directive,
+ * tout le niveau est en forêt.
  */
 public final class TextLevelLoader implements LevelLoader {
 
@@ -49,11 +55,16 @@ public final class TextLevelLoader implements LevelLoader {
         }
 
         List<String> lines = new ArrayList<>();
+        List<String> directives = new ArrayList<>();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
             String raw;
             while ((raw = reader.readLine()) != null) {
                 String line = raw.stripTrailing();
                 if (line.isEmpty() || line.startsWith(";")) {
+                    continue;
+                }
+                if (line.startsWith("@")) {
+                    directives.add(line.strip());
                     continue;
                 }
                 lines.add(line);
@@ -126,8 +137,41 @@ public final class TextLevelLoader implements LevelLoader {
             }
         }
 
+        List<Level.ZoneStart> zoneStarts = parseDirectives(directives, width, path);
         return new Level(descriptor, tileSize, grid, spawnCol, spawnRow, finishCol,
-                coinCells, enemySpawns);
+                coinCells, enemySpawns, zoneStarts);
+    }
+
+    /** Lit les directives {@code @zone <nom> <colonne>} ; toute autre directive est une erreur. */
+    private static List<Level.ZoneStart> parseDirectives(List<String> directives, int width, String path)
+            throws IOException {
+        List<Level.ZoneStart> starts = new ArrayList<>();
+        for (String directive : directives) {
+            String[] parts = directive.split("\\s+");
+            if (!parts[0].equals("@zone") || parts.length != 3) {
+                throw new IOException("Directive inconnue ou mal formée « " + directive
+                        + " » (attendu : @zone <foret|caverne> <colonne>) dans " + path);
+            }
+            Zone zone = Zone.fromName(parts[1]).orElseThrow(
+                    () -> new IOException("Zone inconnue « " + parts[1] + " » dans " + path));
+            int col;
+            try {
+                col = Integer.parseInt(parts[2]);
+            } catch (NumberFormatException e) {
+                throw new IOException("Colonne de zone invalide « " + parts[2] + " » dans " + path, e);
+            }
+            if (col < 0 || col >= width) {
+                throw new IOException("Colonne de zone hors grille (" + col + ", largeur " + width
+                        + ") dans " + path);
+            }
+            for (Level.ZoneStart other : starts) {
+                if (other.col() == col) {
+                    throw new IOException("Deux zones commencent à la colonne " + col + " dans " + path);
+                }
+            }
+            starts.add(new Level.ZoneStart(zone, col));
+        }
+        return starts;
     }
 
     private static EnemyType enemyFor(char symbol) {

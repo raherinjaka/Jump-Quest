@@ -47,6 +47,8 @@ public final class Player extends Entity {
     private double invincibilityLeft;
     private double hurtLeft;
     private int lives = MAX_LIVES;
+    /** TEMPORAIRE (test) : une vie perdue n'est pas retirée. Voir InfiniteLivesOption. */
+    private boolean infiniteLives;
     private int arrowCount = ARROWS_PER_QUIVER;
     private int refillProgress;
 
@@ -164,7 +166,9 @@ public final class Player extends Entity {
         if (!alive) {
             return false;
         }
-        lives--;
+        if (!infiniteLives) {
+            lives--;
+        }
         if (lives <= 0) {
             alive = false;
             vx = 0.0;
@@ -189,6 +193,15 @@ public final class Player extends Entity {
 
     public int getLives() {
         return lives;
+    }
+
+    /** TEMPORAIRE (test) : si vrai, {@link #loseLife()} garde l'invincibilité mais ne retire plus de vie. */
+    public void setInfiniteLives(boolean infiniteLives) {
+        this.infiniteLives = infiniteLives;
+    }
+
+    public boolean hasInfiniteLives() {
+        return infiniteLives;
     }
 
     public boolean isInvincible() {

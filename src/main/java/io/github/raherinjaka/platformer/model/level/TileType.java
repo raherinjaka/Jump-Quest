@@ -17,6 +17,8 @@ public enum TileType {
     BRICK('N', true, false, false, false),
     /** Branche : on la traverse par-dessous et on atterrit dessus. */
     BRANCH('~', false, true, false, false),
+    /** Eau piège : non solide, mortelle comme les piques (une vie perdue, retour au dernier sol sûr). */
+    WATER('E', false, false, true, false),
 
     // Décors sans collision, placés à la main dans le fichier niveau.
     HIVE('H', false, false, false, false),

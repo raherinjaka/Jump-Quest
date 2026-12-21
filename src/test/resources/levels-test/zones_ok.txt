@@ -1,0 +1,7 @@
+; zones valides
+@zone caverne 4
+@zone foret 9
+............
+..S.......F.
+............
+############

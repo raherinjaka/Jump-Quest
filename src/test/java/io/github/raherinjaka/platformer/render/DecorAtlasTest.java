@@ -44,6 +44,7 @@ class DecorAtlasTest {
         }
         assertInside(image(DecorAtlas.HIVE_SHEET), DecorAtlas.THORNS);
         assertInside(image(DecorAtlas.HIVE_SHEET), DecorAtlas.HONEY_DRIP);
+        assertInside(image(DecorAtlas.HIVE_SHEET), DecorAtlas.CAVE_TEXTURE);
         assertInside(image(DecorAtlas.ROCKS), DecorAtlas.ROCK);
         assertInside(image(DecorAtlas.TREES), DecorAtlas.TREE_MEDIUM);
         assertInside(image(DecorAtlas.TREES), DecorAtlas.TREE_SMALL);
@@ -89,5 +90,51 @@ class DecorAtlasTest {
                 assertEquals(256, count, "case incomplète (" + col + "," + row + ")");
             }
         }
+    }
+
+    @Test
+    void caveTextureRepeatsWithoutAVisibleSeam() throws IOException {
+        BufferedImage hive = image(DecorAtlas.HIVE_SHEET);
+        DecorAtlas.Region r = DecorAtlas.CAVE_TEXTURE;
+        long difference = 0;
+        for (int k = 0; k < r.width(); k++) {
+            difference += colorDistance(hive.getRGB(r.x(), r.y() + k), hive.getRGB(r.x() + r.width() - 1, r.y() + k));
+            difference += colorDistance(hive.getRGB(r.x() + k, r.y()), hive.getRGB(r.x() + k, r.y() + r.height() - 1));
+        }
+        assertTrue(difference / (2.0 * r.width()) < 8.0, "raccord visible : " + difference);
+    }
+
+    private static int colorDistance(int a, int b) {
+        return Math.abs(((a >> 16) & 255) - ((b >> 16) & 255)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255))
+                + Math.abs((a & 255) - (b & 255));
+    }
+
+    @Test
+    void waterPiecesShowTheSurfaceOnTopAndTheBodyBelowAndStayInsideTheSheet() throws IOException {
+        BufferedImage tiles = image(DecorAtlas.TILES);
+        TileType[][] grid = new TileType[4][8];
+        for (TileType[] row : grid) {
+            java.util.Arrays.fill(row, TileType.EMPTY);
+        }
+        for (int col = 1; col <= 6; col++) {
+            grid[1][col] = TileType.WATER;
+            grid[2][col] = TileType.WATER;
+        }
+        Level level = new Level(new io.github.raherinjaka.platformer.model.level.LevelDescriptor("t", "T", 2, "/x"),
+                16, grid, 0, 0, 7);
+
+        for (int col = 1; col <= 6; col++) {
+            DecorAtlas.Piece surface = DecorAtlas.water(level, col, 1);
+            DecorAtlas.Piece body = DecorAtlas.water(level, col, 2);
+            assertInside(tiles, surface.source());
+            assertInside(tiles, body.source());
+            assertEquals(2, surface.dy(), "la surface est dessinée 2 px sous le haut de la case");
+            assertEquals(14, surface.source().height());
+            assertEquals(0, body.dy());
+            assertEquals(16, body.source().height());
+            assertEquals(surface.source().x(), body.source().x(), "même colonne de la planche");
+        }
+        // Le motif d'eau se répète tous les 4 cases.
+        assertEquals(DecorAtlas.water(level, 1, 1).source().x(), DecorAtlas.water(level, 5, 1).source().x());
     }
 }

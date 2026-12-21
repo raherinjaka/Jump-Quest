@@ -1,6 +1,8 @@
 package io.github.raherinjaka.platformer.model.level;
 
 import io.github.raherinjaka.platformer.model.enemy.EnemyType;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -16,6 +18,9 @@ public final class Level {
     /** Ennemi à créer sur une case. */
     public record EnemySpawn(EnemyType type, int col, int row) { }
 
+    /** Début d'une zone d'ambiance : elle dure jusqu'au début de la suivante. */
+    public record ZoneStart(Zone zone, int col) { }
+
     private final LevelDescriptor descriptor;
     private final int tileSize;
     private final int widthTiles;
@@ -26,6 +31,8 @@ public final class Level {
     private final int finishCol;
     private final List<Cell> coinCells;
     private final List<EnemySpawn> enemySpawns;
+    /** Débuts de zones triés par colonne ; le premier est toujours à la colonne 0. */
+    private final List<ZoneStart> zones;
 
     /** Niveau sans pièces. */
     public Level(LevelDescriptor descriptor, int tileSize, TileType[][] grid,
@@ -41,6 +48,17 @@ public final class Level {
     public Level(LevelDescriptor descriptor, int tileSize, TileType[][] grid,
             int spawnCol, int spawnRow, int finishCol, List<Cell> coinCells,
             List<EnemySpawn> enemySpawns) {
+        this(descriptor, tileSize, grid, spawnCol, spawnRow, finishCol, coinCells, enemySpawns,
+                List.of());
+    }
+
+    /**
+     * @param zoneStarts débuts de zones (peut être vide : tout le niveau est alors en forêt) ;
+     *                   les colonnes doivent être dans la grille et toutes différentes
+     */
+    public Level(LevelDescriptor descriptor, int tileSize, TileType[][] grid,
+            int spawnCol, int spawnRow, int finishCol, List<Cell> coinCells,
+            List<EnemySpawn> enemySpawns, List<ZoneStart> zoneStarts) {
         this.descriptor = Objects.requireNonNull(descriptor, "descriptor requis");
         if (tileSize <= 0) {
             throw new IllegalArgumentException("tileSize invalide : " + tileSize);
@@ -79,6 +97,44 @@ public final class Level {
                 throw new IllegalArgumentException("Pièce hors grille : " + cell);
             }
         }
+        this.zones = normalizeZones(Objects.requireNonNull(zoneStarts, "zoneStarts requis"));
+    }
+
+    /** Trie les débuts de zones, vérifie les colonnes et ajoute la forêt à la colonne 0 au besoin. */
+    private List<ZoneStart> normalizeZones(List<ZoneStart> zoneStarts) {
+        List<ZoneStart> sorted = new ArrayList<>(zoneStarts);
+        sorted.sort(Comparator.comparingInt(ZoneStart::col));
+        for (int i = 0; i < sorted.size(); i++) {
+            ZoneStart start = sorted.get(i);
+            if (start.zone() == null || start.col() < 0 || start.col() >= widthTiles) {
+                throw new IllegalArgumentException("Zone invalide : " + start);
+            }
+            if (i > 0 && sorted.get(i - 1).col() == start.col()) {
+                throw new IllegalArgumentException("Deux zones à la colonne " + start.col());
+            }
+        }
+        if (sorted.isEmpty() || sorted.get(0).col() != 0) {
+            sorted.add(0, new ZoneStart(Zone.FOREST, 0));
+        }
+        return List.copyOf(sorted);
+    }
+
+    /** Débuts de zones triés par colonne (le premier est à la colonne 0). */
+    public List<ZoneStart> getZones() {
+        return zones;
+    }
+
+    /** Zone d'une colonne ; une colonne hors grille prend la zone de la colonne la plus proche. */
+    public Zone zoneAt(int col) {
+        int clamped = Math.max(0, Math.min(widthTiles - 1, col));
+        Zone current = zones.get(0).zone();
+        for (ZoneStart start : zones) {
+            if (start.col() > clamped) {
+                break;
+            }
+            current = start.zone();
+        }
+        return current;
     }
 
     public List<EnemySpawn> getEnemySpawns() {
