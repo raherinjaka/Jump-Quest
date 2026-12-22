@@ -27,6 +27,8 @@ public final class EventSounds {
                 case SHOOT -> sounds.add(SoundEffect.SHOOT);
                 case COIN_COLLECTED -> sounds.add(SoundEffect.COIN);
                 case LIFE_LOST -> sounds.add(SoundEffect.HURT);
+                // Pas de son dédié : le tintement des pièces sert de signal (voir SoundEffect).
+                case LIFE_GAINED -> sounds.add(SoundEffect.COIN);
                 case GAME_OVER -> sounds.add(SoundEffect.GAME_OVER);
                 case ENEMY_HIT -> sounds.add(SoundEffect.ENEMY_HIT);
                 case ENEMY_KILLED -> sounds.add(deathSoundFor(event.enemyType()));

@@ -55,6 +55,11 @@ public record GameEvent(Type type, double x, double y, int value, EnemyType enem
          * le repère avant de charger, l'escargot qui rentre dans sa coquille.
          */
         ENEMY_ALERT,
+        /**
+         * Une vie vient d'être gagnée en tuant des ennemis. {@code x, y} : milieu du haut du
+         * joueur ; {@code value} : nombre de vies après le gain.
+         */
+        LIFE_GAINED,
         /** Ligne d'arrivée atteinte. */
         WIN
     }

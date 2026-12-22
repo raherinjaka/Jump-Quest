@@ -28,11 +28,13 @@
             <ImageView fx:id="bestScoreIcon"/>
             <Label fx:id="bestScoreLabel" styleClass="best-score"/>
         </HBox>
-        <!-- Rappel des touches, juste sous la flèche retour et le meilleur score -->
-        <HBox alignment="CENTER" styleClass="controls-bar">
+        <!-- Rappel des touches et règle des vies, juste sous la flèche retour et le meilleur score -->
+        <VBox alignment="CENTER" spacing="8" styleClass="controls-bar">
             <Label fx:id="controlsLabel" styleClass="controls-text" wrapText="true"
                    textAlignment="CENTER"/>
-        </HBox>
+            <Label fx:id="livesLabel" styleClass="controls-text" wrapText="true"
+                   textAlignment="CENTER"/>
+        </VBox>
         <VBox spacing="10">
             <HBox alignment="CENTER_LEFT" spacing="18">
                 <ToggleButton fx:id="muteMusicButton" styleClass="icon-button, ib-speaker">
@@ -54,7 +56,7 @@
         </VBox>
         <Label fx:id="creditsTitleLabel" styleClass="info-strong"/>
         <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="credits-scroll"
-                    prefHeight="128" minHeight="-Infinity" maxHeight="-Infinity">
+                    prefHeight="92" minHeight="-Infinity" maxHeight="-Infinity">
             <Label fx:id="creditsLabel" wrapText="true" styleClass="credits-text"/>
         </ScrollPane>
     </VBox>

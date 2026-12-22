@@ -37,6 +37,14 @@ class EventSoundsTest {
     }
 
     @Test
+    void gainingALifePlaysTheCoinChimeOnceEvenWithACoinInTheSameStep() {
+        assertEquals(Set.of(SoundEffect.COIN), sounds(GameEvent.Type.LIFE_GAINED));
+        assertEquals(Set.of(SoundEffect.COIN, SoundEffect.ENEMY_DEATH), sounds(
+                GameEvent.Type.ENEMY_KILLED, GameEvent.Type.LIFE_GAINED,
+                GameEvent.Type.COIN_COLLECTED));
+    }
+
+    @Test
     void combatAndVictoryEvents() {
         assertEquals(
                 Set.of(SoundEffect.SHOOT, SoundEffect.ENEMY_HIT, SoundEffect.ENEMY_DEATH),

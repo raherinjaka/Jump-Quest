@@ -1,5 +1,8 @@
 package io.github.raherinjaka.platformer.model;
 
+import io.github.raherinjaka.platformer.model.enemy.EnemyType;
+import java.util.Objects;
+
 /**
  * Représentation logique du joueur (aucune dépendance JavaFX).
  *
@@ -16,6 +19,8 @@ public final class Player extends Entity {
     public static final int ARROWS_PER_QUIVER = 5;
     /** Pièces à ramasser, carquois vide, pour obtenir une recharge. */
     public static final int COINS_PER_REFILL = 10;
+    /** Points de vie (gagnés en tuant des ennemis) nécessaires pour regagner une vie. */
+    public static final int LIFE_POINTS_PER_LIFE = 12;
 
     /** Protection après la perte d'une vie (secondes). */
     private static final double INVINCIBILITY_DURATION = 2.5;
@@ -51,6 +56,8 @@ public final class Player extends Entity {
     private boolean infiniteLives;
     private int arrowCount = ARROWS_PER_QUIVER;
     private int refillProgress;
+    /** Points de vie déjà gagnés vers la prochaine vie, toujours inférieur à {@link #LIFE_POINTS_PER_LIFE}. */
+    private int lifeProgress;
 
     private boolean onGround;
     private boolean facingRight = true;
@@ -193,6 +200,46 @@ public final class Player extends Entity {
 
     public int getLives() {
         return lives;
+    }
+
+    /** Points déjà gagnés vers la prochaine vie (0 à {@code LIFE_POINTS_PER_LIFE - 1}). */
+    public int getLifeProgress() {
+        return lifeProgress;
+    }
+
+    /**
+     * Ajoute des points de vie gagnés en tuant un ennemi. Douze points rendent une vie, sans
+     * jamais dépasser {@link #MAX_LIVES}. À vie pleine, rien ne s'accumule ; quand on atteint le
+     * maximum, le reste de points est perdu. Sous le maximum, le reste est conservé pour la vie
+     * suivante, et une vie perdue ne remet pas la progression à zéro.
+     *
+     * @param points points rapportés par l'ennemi (0 ou plus)
+     * @return {@code true} si au moins une vie a été gagnée
+     */
+    public boolean addLifePoints(int points) {
+        if (points < 0) {
+            throw new IllegalArgumentException("points négatifs : " + points);
+        }
+        if (!alive || lives >= MAX_LIVES) {
+            return false;
+        }
+        lifeProgress += points;
+        boolean gained = false;
+        while (lifeProgress >= LIFE_POINTS_PER_LIFE && lives < MAX_LIVES) {
+            lifeProgress -= LIFE_POINTS_PER_LIFE;
+            lives++;
+            gained = true;
+        }
+        if (lives >= MAX_LIVES) {
+            lifeProgress = 0;
+        }
+        return gained;
+    }
+
+    /** Nombre d'ennemis de ce type à tuer pour gagner une vie (arrondi au supérieur). */
+    public static int killsForOneLife(EnemyType type) {
+        int points = Objects.requireNonNull(type, "type requis").lifePoints();
+        return (LIFE_POINTS_PER_LIFE + points - 1) / points;
     }
 
     /** TEMPORAIRE (test) : si vrai, {@link #loseLife()} garde l'invincibilité mais ne retire plus de vie. */

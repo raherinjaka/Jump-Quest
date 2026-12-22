@@ -271,6 +271,11 @@ public final class World {
             events.add(new GameEvent(GameEvent.Type.ENEMY_KILLED,
                     enemy.getCenterX(), enemy.getY() + enemy.getHeight(),
                     diamonds, enemy.getType(), enemy.isFacingRight()));
+            // Un seul endroit pour la mort par saut ET par flèche : on y compte aussi les vies.
+            if (player.addLifePoints(enemy.getType().lifePoints())) {
+                events.add(new GameEvent(GameEvent.Type.LIFE_GAINED,
+                        player.getCenterX(), player.getY(), player.getLives()));
+            }
         } else {
             events.add(new GameEvent(GameEvent.Type.ENEMY_HIT,
                     enemy.getCenterX(), enemy.getY() + enemy.getHeight(), enemy.getType()));

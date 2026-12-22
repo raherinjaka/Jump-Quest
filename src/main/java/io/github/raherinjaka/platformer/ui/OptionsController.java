@@ -3,6 +3,8 @@ package io.github.raherinjaka.platformer.ui;
 import io.github.raherinjaka.platformer.audio.AudioSettings;
 import io.github.raherinjaka.platformer.i18n.Language;
 import io.github.raherinjaka.platformer.i18n.Messages;
+import io.github.raherinjaka.platformer.model.Player;
+import io.github.raherinjaka.platformer.model.enemy.EnemyType;
 import io.github.raherinjaka.platformer.persistence.BestScore;
 import java.io.IOException;
 import java.io.InputStream;
@@ -39,6 +41,8 @@ public final class OptionsController {
     private Tooltip backTip;
     @FXML
     private Label controlsLabel;
+    @FXML
+    private Label livesLabel;
     @FXML
     private Tooltip musicTip;
     @FXML
@@ -114,6 +118,13 @@ public final class OptionsController {
         backTip.setText(Messages.get("options.tip.back"));
         bestScoreTip.setText(Messages.get("options.best_score"));
         controlsLabel.setText(Messages.get("options.controls"));
+        // Les nombres viennent des données des ennemis : le texte ne peut pas se démentir.
+        livesLabel.setText(Messages.format("options.lives",
+                Player.killsForOneLife(EnemyType.BEE),
+                Player.killsForOneLife(EnemyType.WORM),
+                Player.killsForOneLife(EnemyType.GOBLIN),
+                Player.killsForOneLife(EnemyType.BOAR),
+                Player.killsForOneLife(EnemyType.SNAIL)));
         musicTip.setText(Messages.get("options.tip.music"));
         effectsTip.setText(Messages.get("options.tip.effects"));
         languageLabel.setText(Messages.get("options.language"));
