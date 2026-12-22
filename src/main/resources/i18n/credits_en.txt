@@ -9,16 +9,23 @@ Pixel Art Parallax Background
 OlegKrylov - CC BY 4.0 license
 opengameart.org/content/pixel-art-parallax-background
 
+Goblin
+CookieEfedu
+opengameart.org/content/monsters-slime-skeleton-and-goblin
+
 Interface buttons
-[TO BE COMPLETED: author, license and link]
+Author not identified
 
 SOUND EFFECTS
 @Shades
 soundcloud.com/noshades
 
+Clicks and typing
+Independent.nu - CC0 license
+opengameart.org/content/16-button-clicks
+
 MUSIC
-pixel_sprinter_loop
-[TO BE COMPLETED: author, license and link]
+Authors not identified
 
 FONT
 Press Start 2P
