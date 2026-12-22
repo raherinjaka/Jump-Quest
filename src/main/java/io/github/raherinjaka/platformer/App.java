@@ -3,6 +3,8 @@ package io.github.raherinjaka.platformer;
 import io.github.raherinjaka.platformer.audio.AudioManager;
 import io.github.raherinjaka.platformer.audio.AudioSettings;
 import io.github.raherinjaka.platformer.audio.AudioSettingsStore;
+import io.github.raherinjaka.platformer.audio.ButtonSounds;
+import io.github.raherinjaka.platformer.audio.KeyboardSounds;
 import io.github.raherinjaka.platformer.audio.EventSounds;
 import io.github.raherinjaka.platformer.audio.SoundEffect;
 import io.github.raherinjaka.platformer.engine.Camera;
@@ -150,8 +152,8 @@ public final class App extends Application {
         // Clic de tous les boutons. En remontée (handler et non filtre) : le son part après
         // l'action du bouton, qui peut couper les sons en cours.
         root.addEventHandler(ActionEvent.ACTION, event -> {
-            if (event.getTarget() instanceof ButtonBase) {
-                audio.play(SoundEffect.CLICK);
+            if (event.getTarget() instanceof ButtonBase button) {
+                audio.play(ButtonSounds.forStyleClasses(button.getStyleClass()));
             }
         });
 
@@ -164,6 +166,11 @@ public final class App extends Application {
         Messages.addListener(this::saveLanguage);
 
         homeScreen.controller().setActions(this::startGame, this::openOptions, Platform::exit);
+        // Champ du nom : une frappe discrète par touche, et un son d'erreur quand le nom est refusé.
+        KeyboardSounds keyboard = new KeyboardSounds();
+        homeScreen.controller().setSoundActions(
+                () -> audio.play(keyboard.next()),
+                () -> audio.play(SoundEffect.NAME_ERROR));
         optionsScreen.controller().setActions(this::closeOptions);
         optionsScreen.controller().showAudioSettings(audioSettings, this::changeAudioSettings);
         pauseScreen.controller().setActions(this::resumeGame, this::restartGame, this::backToMenu);

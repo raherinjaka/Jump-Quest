@@ -28,6 +28,7 @@ Copies utilisées dans `src/main/resources/tiles/forest/` :
 | `audio/pixel_sprinter_loop.wav` | À compléter | À compléter |
 | `src/main/resources/audio/sfx/boar_snort.wav`, `boar_die.wav` | Synthèse maison, générés par `tools/build_boar_sounds.py` (aucun échantillon extérieur) | Créés pour le projet, aucune restriction |
 | `src/main/resources/audio/sfx/snail_hide.wav`, `snail_die.wav` | Synthèse maison, générés par `tools/build_snail_sounds.py` (aucun échantillon extérieur) | Créés pour le projet, aucune restriction |
+| `src/main/resources/audio/sfx/click*.wav`, `name_error.wav`, `key_1..5.wav` | Pack `art/buttons_and_clicks/` (FLAC) converti en WAV par `tools/build_button_sounds.py` : `Clic03/04/05/06/07/08` pour les clics de souris et le nom refusé, `button01/02/04/05/06` pour la frappe du nom (`Clic01/02/09/10` et `button03` non utilisés) | Auteur et licence du pack à compléter (crédits du LOT 7) |
 
 Les sons utilisés par le jeu sont dans `src/main/resources/audio/`. La musique d'accueil
 (`music/menu.wav`) est une copie de `pixel_sprinter_loop.wav` convertie en PCM 16 bits.

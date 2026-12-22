@@ -65,7 +65,7 @@ public final class AudioManager implements AutoCloseable {
             return;
         }
         AudioClip clip = clips.get(effect);
-        double volume = settings.effectiveEffectsVolume();
+        double volume = settings.effectiveEffectsVolume() * effect.gain();
         if (clip != null && volume > 0.0) {
             clip.play(volume);
         }
