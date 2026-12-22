@@ -10,6 +10,7 @@ import io.github.raherinjaka.platformer.model.level.TextLevelLoader;
 import io.github.raherinjaka.platformer.model.level.TileType;
 import java.io.IOException;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -226,6 +227,120 @@ class Level02Test {
             }
             assertTrue(left - right <= 2, "marche trop haute colonne " + col + " : " + (left - right));
         }
+    }
+
+    // ----- Équilibrage (LOT 6) -----
+
+    /** Colonnes libres nécessaires à un sanglier pour charger (son corps compris). */
+    private static final int BOAR_RUNWAY_TILES = 8;
+
+    private static List<Level.EnemySpawn> spawnsOf(EnemyType type) {
+        return two.getEnemySpawns().stream().filter(spawn -> spawn.type() == type).toList();
+    }
+
+    /** Vrai si un sanglier posé sur la ligne {@code row} peut occuper cette colonne. */
+    private static boolean boarCanStand(int col, int row) {
+        if (col < 0 || col >= two.getWidthTiles()) {
+            return false;
+        }
+        // Il mesure 18 px : il dépasse sur la ligne au-dessus de la sienne.
+        for (int r = row - 1; r <= row; r++) {
+            TileType body = two.getTile(col, r);
+            if (body.isSolid() || body.isHazard()) {
+                return false;
+            }
+        }
+        return two.getTile(col, row + 1).isSolid();
+    }
+
+    /** Première colonne du couloir d'un sanglier, en partant vers la gauche. */
+    private static int runwayStart(Level.EnemySpawn boar) {
+        int col = boar.col();
+        while (boarCanStand(col - 1, boar.row())) {
+            col--;
+        }
+        return col;
+    }
+
+    @Test
+    void everyBoarHasEnoughRoomToCharge() {
+        List<Level.EnemySpawn> boars = spawnsOf(EnemyType.BOAR);
+        assertTrue(boars.size() >= 3, "plusieurs sangliers attendus : " + boars.size());
+        for (Level.EnemySpawn boar : boars) {
+            int end = boar.col();
+            while (boarCanStand(end + 1, boar.row())) {
+                end++;
+            }
+            int width = end - runwayStart(boar) + 1;
+            assertTrue(width >= BOAR_RUNWAY_TILES, "couloir de " + width + " colonnes pour " + boar);
+        }
+    }
+
+    @Test
+    void noBoarCanReachThePlayerRightAfterAPond() {
+        for (Level.EnemySpawn boar : spawnsOf(EnemyType.BOAR)) {
+            int start = runwayStart(boar);
+            for (int col = start - 2; col < start; col++) {
+                assertTrue(two.getTile(col, boar.row() + 1) != TileType.WATER,
+                        "le couloir de " + boar + " débouche sur un étang colonne " + col);
+            }
+        }
+    }
+
+    @Test
+    void noBoarCanWalkUpToTheSpawn() {
+        // Sinon un joueur immobile au départ finit par se faire charger.
+        int spawnCol = (int) (two.getSpawnX() / 16);
+        for (Level.EnemySpawn boar : spawnsOf(EnemyType.BOAR)) {
+            int start = runwayStart(boar);
+            double gap = start * 16 - (two.getSpawnX() + Player.WIDTH);
+            assertTrue(start > spawnCol && gap > 0, boar + " peut atteindre le départ (colonne " + start + ")");
+        }
+    }
+
+    @Test
+    void oneArrowCannotMakeTwoSnailsHide() {
+        List<Level.EnemySpawn> snails = spawnsOf(EnemyType.SNAIL);
+        for (Level.EnemySpawn first : snails) {
+            for (Level.EnemySpawn second : snails) {
+                if (first == second || first.row() != second.row()) {
+                    continue;
+                }
+                double distance = Math.abs(first.col() - second.col()) * 16.0;
+                assertTrue(distance > Arrow.MAX_RANGE_PX + EnemyType.SNAIL.width(),
+                        first + " et " + second + " trop proches : " + distance + " px");
+            }
+        }
+    }
+
+    @Test
+    void theArrowsAloneAreNotEnoughToKillEveryEnemy() {
+        int needed = 0;
+        for (Level.EnemySpawn spawn : two.getEnemySpawns()) {
+            EnemyType type = spawn.type();
+            needed += (type.health() + type.arrowDamage() - 1) / type.arrowDamage();
+        }
+        // Meilleur cas : toutes les pièces ramassées carquois vide.
+        int available = Player.ARROWS_PER_QUIVER
+                + two.getCoinCells().size() / Player.COINS_PER_REFILL * Player.ARROWS_PER_QUIVER;
+        assertTrue(available < needed, available + " flèches pour " + needed + " nécessaires");
+        assertTrue(available * 2 >= needed, "au moins la moitié : " + available + " / " + needed);
+    }
+
+    @Test
+    void theForestAndTheCaveBothGiveArrowRefills() {
+        long forest = two.getCoinCells().stream().filter(cell -> cell.col() < 185).count();
+        long cave = two.getCoinCells().stream()
+                .filter(cell -> cell.col() >= 185 && cell.col() < 372).count();
+        assertTrue(forest >= 3 * Player.COINS_PER_REFILL, "pièces avant la caverne : " + forest);
+        assertTrue(cave >= 3 * Player.COINS_PER_REFILL, "pièces dans la caverne : " + cave);
+    }
+
+    @Test
+    void killingEverythingNeverGivesMoreThanFourteenLives() {
+        int points = two.getEnemySpawns().stream()
+                .mapToInt(spawn -> spawn.type().lifePoints()).sum();
+        assertTrue(points <= 14 * Player.LIFE_POINTS_PER_LIFE, points + " points de vie");
     }
 
     /** Première ligne solide d'une colonne, en ignorant le plafond de la caverne et l'eau. */

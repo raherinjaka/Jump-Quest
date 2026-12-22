@@ -3,12 +3,18 @@
 
 Usage (depuis la racine du dépôt) :  python3 tools/build_level_02.py
 
-Ce script écrit la version du niveau tenue À JOUR jusqu'au LOT 4 (LOT 2 + deux sangliers de
-départ + six escargots de départ dans la caverne). Dès que le fichier .txt est modifié à la main (LOT 6, équilibrage), ne relancez plus le
-script, il écraserait vos changements : choisissez UNE des deux sources.
+Ce script est la SOURCE du niveau : il contient le placement et l'équilibrage du LOT 6.
+Pour changer le niveau, modifiez le script puis relancez-le. Si vous préférez retoucher le .txt à la
+main, ne relancez plus le script (il écraserait vos changements) : choisissez UNE des deux sources.
+
+Équilibrage (LOT 6) :
+  - forêt : gobelins, vers et trois sangliers dans des couloirs dégagés ; un 4e sanglier à la sortie ;
+  - au départ, puis après un étang, deux colonnes sûres puis un rocher séparent le joueur du couloir d'un sanglier ;
+  - caverne : au plus 4 abeilles par écran ; escargots espacés pour qu'une flèche n'en rentre qu'un ;
+  - pièces en petits groupes : les recharges ne suffisent pas pour tout abattre à l'arc.
 
 Structure (colonnes à partir de 0, 406 colonnes, 34 lignes, départ S colonne 3, arrivée F colonne 403) :
-    0 - 150   forêt : herbe, étangs (eau piège), collines, piques, gobelins, vers, un sanglier
+    0 - 150   forêt : herbe, étangs (eau piège), collines, piques, gobelins, vers, trois sangliers
   150 - 185   descente en escaliers de terre vers la ruche (ponts d'eau piège)
   185 - 372   caverne (ruche) : sol de miel, abeilles, escargots, piques, bassins et gouffres ; elle remonte
               de 14 lignes entre les colonnes 322 et 372
@@ -190,9 +196,9 @@ def coin(c, r):
 
 
 def coin_run(a, b, up=1):
-    """Pièces à `up` lignes au-dessus du sol, sur les cases libres."""
+    """Groupes de 3 pièces séparés par 4 colonnes vides, à `up` lignes au-dessus du sol."""
     for c in rng(a, b):
-        if on_ground(c):
+        if (c - a) % 7 < 3 and on_ground(c):
             coin(c, top[c] - up)
 
 
@@ -200,6 +206,8 @@ def coin_arc(a, b, base_row, height):
     """Arc de pièces au-dessus d'un trou : `base_row` = ligne de départ aux extrémités."""
     n = b - a
     for i, c in enumerate(rng(a, b)):
+        if i % 2:
+            continue   # une case sur deux : l'arc guide le saut sans donner trop de pièces
         t = (i + 0.5) / n
         coin(c, base_row - round(height * 4 * t * (1 - t)))
 
@@ -210,21 +218,24 @@ def coin_over(c0, r0, cols):
 
 
 # ---- forêt (0 - 150) : piques, rochers, jarres
-for a, b in [(50, 52), (67, 69), (84, 86), (96, 98), (100, 101), (123, 125), (136, 139)]:
+for a, b in [(50, 52), (84, 86), (123, 125), (136, 139)]:
     spikes(a, b)
-for c in (29, 46, 71, 94, 118, 133):
+# rocher 9 : le premier sanglier ne peut pas venir au départ ; rochers 65 et 94 : zone sûre de
+# 2 colonnes à la sortie des étangs
+for c in (9, 29, 46, 65, 94, 118, 133):
     block(c, 'R')
 for c in (55, 110):
     block(c, 'B')
 
-# sanglier (P) de départ (LOT 3) : seule longue ligne droite de la forêt, avant le premier étang ;
-# le vrai placement se fera au LOT 6
-enemy('P', 19)
+# sangliers (P) : un par couloir dégagé (départ, entre les colonnes 66-73 et 95-104)
+BOARS = [19, 72, 102]
+for c in BOARS:
+    enemy('P', c)
 
-# gobelins (G) et vers (W) : sur terre ferme, hors des bords
-for c in (16, 32, 47, 57, 69, 83, 93, 102, 112, 125, 131, 140):
+# gobelins (G) et vers (W) : sur terre ferme, hors des bords et hors des couloirs des sangliers
+for c in (32, 47, 57, 83, 112, 125, 131, 140):
     enemy('G', c)
-for c in (26, 38, 53, 65, 78, 87, 98, 117, 135):
+for c in (26, 38, 53, 78, 87, 117, 135):
     enemy('W', c)
 
 # pièces de la forêt
@@ -267,16 +278,16 @@ for a, b in [(199, 201), (211, 213), (219, 221), (234, 236), (252, 254), (258, 2
     spikes(a, b)
 
 # abeilles : (colonne, ligne). Au plus 4 par écran de 24 colonnes.
-BEES = [(190, 25), (203, 24), (210, 24),
+BEES = [(190, 25), (203, 24),
         (218, 25), (227, 23), (235, 25), (244, 24), (251, 23), (259, 24), (267, 23),
-        (275, 25), (283, 24), (291, 23), (300, 25), (308, 24), (315, 23), (321, 24),
+        (275, 25), (283, 24), (291, 23), (308, 24), (315, 23), (321, 24),
         (327, 21), (334, 19), (341, 17), (347, 15), (354, 13), (360, 11), (366, 11)]
 for c, r in BEES:
     enemy('A', c, r)
 
-# escargots de la caverne (LOT 4, premier placement ; l'équilibrage est au LOT 6) : sur du miel
-# plat, entre deux dangers, pour qu'ils aient de la place pour patrouiller.
-SNAILS = [204, 244, 267, 275, 303, 326]
+# escargots de la caverne : au moins 12 colonnes entre deux voisins, pour qu'une seule flèche
+# (portée 160 px) ne les fasse pas tous rentrer.
+SNAILS = [204, 244, 267, 289, 303, 326]
 for c in SNAILS:
     assert CAVE_START < c < CAVE_END and fill[c] == 'M', f"escargot hors du miel colonne {c}"
     enemy('Z', c)
@@ -308,7 +319,7 @@ for i in range(7):
 
 # ---- sortie : 30 m de course
 enemy('G', 388)
-enemy('P', 397)   # sanglier de la sortie : face au joueur avant la ligne d'arrivée (LOT 3)
+enemy('P', 397)   # sanglier de la sortie : face au joueur avant la ligne d'arrivée
 coin_run(374, 399, 1)
 for c in (380, 394):
     if grid[top[c] - 1][c] == '.':
@@ -337,7 +348,7 @@ def write(path):
         "; Zones   : les lignes @zone <foret|caverne> <colonne> changent le fond a partir de la colonne",
         ";           (la premiere colonne du fichier est la colonne 0) ; sans directive : foret.",
         "; Le chemin avance toujours vers la droite : la distance est mesuree a la colonne maximale atteinte.",
-        "; Genere par tools/build_level_02.py (premiere version) ; ensuite modifiable a la main.",
+        "; Genere par tools/build_level_02.py (LOT 6) : modifier le script puis le relancer.",
         f"@zone caverne {CAVE_START}",
         f"@zone foret {CAVE_END}",
     ]
