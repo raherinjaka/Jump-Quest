@@ -39,8 +39,6 @@ public final class World {
     /** Gains des niveaux précédents : le score du monde repart de là à chaque {@link #reset()}. */
     private final StartingScore startingScore;
     private Player player;
-    /** TEMPORAIRE (test) : vies infinies, gardées à chaque {@link #reset()}. */
-    private boolean infiniteLives;
     /** {@code null} tant que la partie est en cours. */
     private GameOutcome outcome;
 
@@ -70,7 +68,6 @@ public final class World {
     /** Réinitialise le monde au point de départ du niveau. */
     public void reset() {
         this.player = new Player(level.getSpawnX(), level.getSpawnY(Player.HEIGHT));
-        this.player.setInfiniteLives(infiniteLives);
         this.outcome = null;
         this.arrows.clear();
         this.events.clear();
@@ -85,15 +82,6 @@ public final class World {
             double x = spawn.col() * (double) tile + (tile - spawn.type().width()) / 2.0;
             enemies.add(new Enemy(spawn.type(), x, spawnY(spawn, tile)));
         }
-    }
-
-    /**
-     * TEMPORAIRE (test) : active ou non les vies infinies, tout de suite et à chaque nouveau départ
-     * de ce monde. Voir {@code InfiniteLivesOption}.
-     */
-    public void setInfiniteLives(boolean infiniteLives) {
-        this.infiniteLives = infiniteLives;
-        this.player.setInfiniteLives(infiniteLives);
     }
 
     /** Un marcheur pose ses pieds sur le bas de sa case ; un volant se centre dans sa case. */

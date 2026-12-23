@@ -59,40 +59,9 @@ class WorldWaterAndLivesTest {
     }
 
     @Test
-    void withInfiniteLivesAHazardKeepsTheInvincibilityButNeverTakesALife() {
-        World world = new World(level(TileType.HAZARD));
-        world.setInfiniteLives(true);
-
-        int losses = 0;
-        for (int tick = 0; tick < 3000; tick++) {
-            world.update(DT, false, true, false, false);
-            for (GameEvent event : world.getEvents()) {
-                if (event.type() == GameEvent.Type.LIFE_LOST) {
-                    losses++;
-                    assertTrue(world.getPlayer().isInvincible());
-                }
-            }
-        }
-        assertTrue(losses >= 3, "le joueur retombe dans le piège plusieurs fois : " + losses);
-        assertEquals(Player.MAX_LIVES, world.getPlayer().getLives());
-        assertFalse(world.isGameOver());
-    }
-
-    @Test
-    void infiniteLivesSurviveAReset() {
-        World world = new World(level(TileType.HAZARD));
-        world.setInfiniteLives(true);
-
-        world.reset();
-
-        assertTrue(world.getPlayer().hasInfiniteLives());
-    }
-
-    @Test
-    void withoutTheOptionLivesRunOutAndTheGameIsOver() {
+    void livesRunOutAndTheGameIsOver() {
         World world = new World(level(TileType.HAZARD));
 
-        assertFalse(world.getPlayer().hasInfiniteLives());
         for (int tick = 0; tick < 6000 && !world.isGameOver(); tick++) {
             world.update(DT, false, true, false, false);
         }

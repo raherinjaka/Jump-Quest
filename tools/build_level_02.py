@@ -10,7 +10,8 @@ main, ne relancez plus le script (il écraserait vos changements) : choisissez U
 Équilibrage (LOT 6) :
   - forêt : gobelins, vers et trois sangliers dans des couloirs dégagés ; un 4e sanglier à la sortie ;
   - au départ, puis après un étang, deux colonnes sûres puis un rocher séparent le joueur du couloir d'un sanglier ;
-  - caverne : au plus 4 abeilles par écran ; escargots espacés pour qu'une flèche n'en rentre qu'un ;
+  - caverne : abeilles espacées (au plus 2 par écran, jamais au-dessus des trous ou piques) et piques dispersées ;
+  - escargots espacés pour qu'une flèche n'en rentre qu'un ;
   - pièces en petits groupes : les recharges ne suffisent pas pour tout abattre à l'arc.
 
 Structure (colonnes à partir de 0, 406 colonnes, 34 lignes, départ S colonne 3, arrivée F colonne 403) :
@@ -195,10 +196,10 @@ def coin(c, r):
     return False
 
 
-def coin_run(a, b, up=1):
-    """Groupes de 3 pièces séparés par 4 colonnes vides, à `up` lignes au-dessus du sol."""
+def coin_run(a, b, up=1, group=3):
+    """Groupes de `group` pièces séparés jusqu'au pas de 7 colonnes, à `up` lignes au-dessus du sol."""
     for c in rng(a, b):
-        if (c - a) % 7 < 3 and on_ground(c):
+        if (c - a) % 7 < group and on_ground(c):
             coin(c, top[c] - up)
 
 
@@ -217,8 +218,8 @@ def coin_over(c0, r0, cols):
         coin(c, r0)
 
 
-# ---- forêt (0 - 150) : piques, rochers, jarres
-for a, b in [(50, 52), (84, 86), (123, 125), (136, 139)]:
+# ---- forêt (0 - 150) : piques dispersées, rochers, jarres
+for a, b in [(49, 51), (84, 86), (136, 138)]:
     spikes(a, b)
 # rocher 9 : le premier sanglier ne peut pas venir au départ ; rochers 65 et 94 : zone sûre de
 # 2 colonnes à la sortie des étangs
@@ -239,49 +240,46 @@ for c in (26, 38, 53, 78, 87, 117, 135):
     enemy('W', c)
 
 # pièces de la forêt
-coin_run(6, 14, 1)
+coin_run(6, 14, 1, 2)
 coin_arc(20, 25, 12, 1)
-coin_run(27, 31, 1)
-coin_run(34, 44, 1)
-coin_run(44, 49, 2)
-coin_run(54, 59, 1)
+coin_run(27, 31, 1, 2)
+coin_run(34, 44, 1, 2)
+coin_run(44, 49, 2, 2)
+coin_run(54, 59, 1, 2)
 coin_arc(59, 64, 12, 1)
-coin_run(64, 72, 1)
-coin_run(74, 82, 1)
+coin_run(64, 72, 1, 2)
+coin_run(74, 82, 1, 2)
 coin_arc(88, 93, 12, 1)
-coin_run(95, 104, 2)
+coin_run(95, 104, 2, 2)
 coin_arc(104, 109, 12, 1)
-coin_run(108, 114, 1)
-coin_run(115, 121, 1)
+coin_run(108, 114, 1, 2)
+coin_run(115, 121, 1, 2)
 coin_arc(126, 131, 12, 1)
-coin_run(132, 142, 1)
+coin_run(132, 142, 1, 2)
 coin_arc(142, 147, 12, 1)
-coin_run(147, 150, 1)
+coin_run(147, 150, 1, 2)
 
-# ---- descente : piques, gobelins, vers, pièces
-spikes(153, 155)
-spikes(171, 173)
+# ---- descente : piques dispersées, gobelins, vers, pièces
+spikes(152, 154)
 enemy('G', 159)
 enemy('W', 170)
 enemy('G', 183)
-coin_run(150, 157, 1)
-coin_run(157, 162, 1)
-coin_run(162, 165, 1)
+coin_run(150, 157, 1, 2)
+coin_run(157, 162, 1, 1)
+coin_run(162, 165, 1, 1)
 coin_arc(164, 169, 19, 1)
-coin_run(168, 178, 1)
+coin_run(168, 178, 1, 2)
 coin_arc(177, 182, 23, 1)
-coin_run(181, 185, 1)
+coin_run(181, 185, 1, 2)
 
-# ---- caverne : piques sur le miel
-for a, b in [(199, 201), (211, 213), (219, 221), (234, 236), (252, 254), (258, 260),
-             (283, 285), (293, 295), (310, 312), (319, 321)]:
+# ---- caverne : piques dispersées sur le miel (loin des trous et des abeilles)
+for a, b in [(199, 201), (250, 252), (294, 296), (318, 320), (345, 347)]:
     spikes(a, b)
 
-# abeilles : (colonne, ligne). Au plus 4 par écran de 24 colonnes.
-BEES = [(190, 25), (203, 24),
-        (218, 25), (227, 23), (235, 25), (244, 24), (251, 23), (259, 24), (267, 23),
-        (275, 25), (283, 24), (291, 23), (308, 24), (315, 23), (321, 24),
-        (327, 21), (334, 19), (341, 17), (347, 15), (354, 13), (360, 11), (366, 11)]
+# abeilles : (colonne, ligne). Espacées de 13 à 21 colonnes (au plus 2 par écran de 24 colonnes),
+# jamais placées juste au-dessus d'un trou, d'un bassin ou de piques.
+BEES = [(189, 24), (206, 23), (221, 22), (235, 24), (255, 21), (275, 24),
+        (291, 21), (312, 23), (327, 21), (340, 17), (354, 13), (367, 10)]
 for c, r in BEES:
     enemy('A', c, r)
 
@@ -292,35 +290,35 @@ for c in SNAILS:
     assert CAVE_START < c < CAVE_END and fill[c] == 'M', f"escargot hors du miel colonne {c}"
     enemy('Z', c)
 
-# pièces de la caverne
-coin_run(187, 193, 1)
+# pièces de la caverne (groupes de 2 pièces dans la caverne pour préserver l'équilibre des flèches)
+coin_run(187, 193, 1, 2)
 coin_arc(192, 197, 26, 1)
-coin_run(197, 207, 1)
-coin_run(207, 210, 1)
+coin_run(197, 207, 1, 2)
+coin_run(207, 210, 1, 2)
 coin_arc(209, 216, 24, 1)
-coin_run(217, 226, 1)
+coin_run(217, 226, 1, 2)
 coin_arc(228, 233, 26, 1)
-coin_run(233, 238, 1)
+coin_run(233, 238, 1, 2)
 coin_arc(237, 242, 26, 1)
-coin_run(242, 248, 1)
-coin_run(248, 257, 1)
-coin_run(257, 262, 1)
+coin_run(242, 248, 1, 2)
+coin_run(248, 257, 1, 2)
+coin_run(257, 262, 1, 2)
 coin_arc(261, 266, 26, 1)
 coin_arc(269, 274, 26, 1)
-coin_run(274, 278, 1)
+coin_run(274, 278, 1, 2)
 coin_arc(277, 282, 26, 1)
-coin_run(282, 292, 1)
-coin_run(292, 298, 1)
+coin_run(282, 292, 1, 2)
+coin_run(292, 298, 1, 2)
 coin_arc(297, 302, 26, 1)
 coin_arc(305, 310, 26, 1)
-coin_run(310, 322, 1)
+coin_run(310, 322, 1, 2)
 for i in range(7):
-    coin_run(322 + 7 * i, 329 + 7 * i, 1)
+    coin_run(322 + 7 * i, 329 + 7 * i, 1, 1)
 
 # ---- sortie : 30 m de course
 enemy('G', 388)
 enemy('P', 397)   # sanglier de la sortie : face au joueur avant la ligne d'arrivée
-coin_run(374, 399, 1)
+coin_run(374, 399, 1, 2)
 for c in (380, 394):
     if grid[top[c] - 1][c] == '.':
         grid[top[c] - 1][c] = 'Y'

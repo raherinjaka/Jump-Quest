@@ -91,14 +91,14 @@ class Level02Test {
     }
 
     @Test
-    void thereAreNeverMoreThanFourBeesOnOneScreen() {
+    void thereAreNeverMoreThanTwoBeesOnOneScreen() {
         for (int start = 0; start + SCREEN_TILES <= two.getWidthTiles(); start++) {
             int from = start;
             long bees = two.getEnemySpawns().stream()
                     .filter(spawn -> spawn.type() == EnemyType.BEE)
                     .filter(spawn -> spawn.col() >= from && spawn.col() < from + SCREEN_TILES)
                     .count();
-            assertTrue(bees <= 4, bees + " abeilles à partir de la colonne " + start);
+            assertTrue(bees <= 2, bees + " abeilles à partir de la colonne " + start);
         }
     }
 
@@ -132,7 +132,7 @@ class Level02Test {
     }
 
     @Test
-    void theCaveIsFullOfBeesAndTheForestHasNone() {
+    void theCaveHasSpacedBeesAndTheForestHasNone() {
         long caveBees = 0;
         for (Level.EnemySpawn spawn : two.getEnemySpawns()) {
             boolean cave = two.zoneAt(spawn.col()) == io.github.raherinjaka.platformer.model.level.Zone.CAVERN;
@@ -141,7 +141,7 @@ class Level02Test {
                 caveBees++;
             }
         }
-        assertTrue(caveBees >= 20, "beaucoup d'abeilles attendues dans la caverne : " + caveBees);
+        assertTrue(caveBees >= 10, "abeilles attendues dans la caverne : " + caveBees);
     }
 
     @Test

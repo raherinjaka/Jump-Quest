@@ -117,19 +117,6 @@ class WorldLifeGainTest {
     }
 
     @Test
-    void withInfiniteLivesNothingIsGained() {
-        World world = worldWithSnail(6, 1, 6);
-        world.setInfiniteLives(true);
-        world.getPlayer().loseLife(); // invincibilité, mais toujours 4 vies
-
-        assertTrue(stompUntilKill(world) >= 0);
-
-        assertEquals(0, count(world, GameEvent.Type.LIFE_GAINED));
-        assertEquals(Player.MAX_LIVES, world.getPlayer().getLives());
-        assertEquals(0, world.getPlayer().getLifeProgress());
-    }
-
-    @Test
     void restartingTheWorldGivesAFreshPlayerWithoutProgress() {
         World world = worldWithSnail(6, 1, 6);
         world.getPlayer().loseLife();

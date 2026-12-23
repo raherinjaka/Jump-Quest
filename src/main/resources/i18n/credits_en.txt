@@ -1,36 +1,36 @@
 JUMP QUEST
-Course project (HCI): a 2D platform game in Java and JavaFX.
+HCI course project by RAHERINJAKA Toky Tambiniaina.
 
 GRAPHICS
-Legacy Fantasy - High Forest 2.3
-Anokolisa - CC0 license
+Legacy Fantasy - High Forest 2.3 (tiles, props, bee, boar, snail, HUD)
+Anokolisa - free for personal and commercial use
+anokolisa.itch.io/sidescroller-pixelart-sprites-asset-pack-forest-16x16
 
 Pixel Art Parallax Background
 OlegKrylov - CC BY 4.0 license
 opengameart.org/content/pixel-art-parallax-background
 
-Goblin
-CookieEfedu
-opengameart.org/content/monsters-slime-skeleton-and-goblin
+Goblin: CookieEfedu
 
-Interface buttons
-Author not identified
-
-SOUND EFFECTS
-@Shades
-soundcloud.com/noshades
-
-Clicks and typing
-Independent.nu - CC0 license
-opengameart.org/content/16-button-clicks
-
-MUSIC
+Archer, worm, coin, diamond, heart and UI buttons (art/Separately/)
 Authors not identified
 
+MUSIC
+Menu: Pixel Sprinter LOOP - Zane Little (CC0 1.0)
+Victory: Win Jingle - Fupi (CC0 1.0)
+Game Over: No Hope - Cleyton Kauffman (CC0 1.0)
+Level: New Age - Rabbit n Foxes
+
+SOUND EFFECTS
+Game SFX: @Shades (soundcloud.com/noshades)
+Clicks and typing: Independent.nu / qubodup (CC0)
+Bee and worm emerge: rubberduck (CC0)
+Goblin and worm attack: AD Sounds (Monster Sounds Vol. 2)
+Boar and snail: synthesized for this project (tools/)
+
 FONT
-Press Start 2P
-The Press Start 2P Project Authors
+Press Start 2P - The Press Start 2P Project Authors
 SIL Open Font License 1.1
 
 TOOLS
-OpenJFX (JavaFX), SQLite JDBC (Xerial), JUnit 5
+Java 25, OpenJFX (JavaFX), SQLite JDBC (Xerial), JUnit 5, Maven

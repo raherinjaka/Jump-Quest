@@ -10,7 +10,6 @@ import io.github.raherinjaka.platformer.audio.SoundEffect;
 import io.github.raherinjaka.platformer.engine.Camera;
 import io.github.raherinjaka.platformer.engine.Campaign;
 import io.github.raherinjaka.platformer.engine.GameLoop;
-import io.github.raherinjaka.platformer.engine.InfiniteLivesOption;
 import io.github.raherinjaka.platformer.engine.InputHandler;
 import io.github.raherinjaka.platformer.engine.LevelTransition;
 import io.github.raherinjaka.platformer.engine.StartLevelOption;
@@ -68,8 +67,6 @@ public final class App extends Application {
     private Campaign campaign;
     /** Index du niveau de départ : 0 en jeu normal, autre valeur seulement en mode test. */
     private int startLevelIndex;
-    /** TEMPORAIRE (test) : vies infinies ; faux en jeu normal. */
-    private boolean infiniteLives;
     private InputHandler input;
     private WorldRenderer renderer;
     private Camera camera;
@@ -121,12 +118,6 @@ public final class App extends Application {
         if (startLevelIndex != 0) {
             System.err.println("[TEST] Départ forcé au niveau " + (startLevelIndex + 1)
                     + " : les scores ne sont pas enregistrés.");
-        }
-
-        // Option de test temporaire : vies infinies (voir InfiniteLivesOption).
-        infiniteLives = InfiniteLivesOption.fromEnvironment();
-        if (infiniteLives) {
-            System.err.println("[TEST] Vies infinies : les scores ne sont pas enregistrés.");
         }
 
         // Aucun accès disque ici : la base est créée par son propre thread au premier usage.
@@ -283,7 +274,7 @@ public final class App extends Application {
     /** Lance une nouvelle partie depuis l'accueil avec le nom saisi. */
     private void startGame(PlayerName playerName) {
         lastPlayerName = playerName.value();
-        campaign = new Campaign(levels, playerName, this::saveResult, startLevelIndex, infiniteLives);
+        campaign = new Campaign(levels, playerName, this::saveResult, startLevelIndex);
         beginRun();
     }
 
@@ -343,9 +334,6 @@ public final class App extends Application {
 
     /** Appelée une seule fois par partie, à la fin : enregistre le score hors du thread JavaFX. */
     private void saveResult(GameResult result) {
-        if (infiniteLives) {
-            return; // mode test : avec des vies infinies, le score ne doit pas fausser le meilleur score
-        }
         if (startLevelIndex != 0) {
             return; // mode test : une partie commencée au niveau 2 ne doit pas fausser le meilleur score
         }

@@ -157,15 +157,4 @@ class PlayerLifePointsTest {
         assertEquals(0, player.getLifeProgress());
         assertThrows(IllegalArgumentException.class, () -> player.addLifePoints(-1));
     }
-
-    @Test
-    void withInfiniteLivesThePlayerStaysAtFourAndGainsNothing() {
-        Player player = new Player(0, 0);
-        player.setInfiniteLives(true);
-        player.loseLife();
-
-        assertEquals(Player.MAX_LIVES, player.getLives());
-        assertFalse(player.addLifePoints(12));
-        assertEquals(0, player.getLifeProgress());
-    }
 }

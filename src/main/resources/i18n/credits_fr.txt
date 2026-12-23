@@ -1,36 +1,36 @@
 JUMP QUEST
-Projet de cours IHM : jeu de plateforme 2D en Java et JavaFX.
+Projet de cours IHM realise par RAHERINJAKA Toky Tambiniaina.
 
 GRAPHISMES
-Legacy Fantasy - High Forest 2.3
-Anokolisa - licence CC0
+Legacy Fantasy - High Forest 2.3 (tuiles, decors, abeille, sanglier, escargot, HUD)
+Anokolisa - gratuit (usage personnel et commercial)
+anokolisa.itch.io/sidescroller-pixelart-sprites-asset-pack-forest-16x16
 
 Pixel Art Parallax Background
 OlegKrylov - licence CC BY 4.0
 opengameart.org/content/pixel-art-parallax-background
 
-Gobelin
-CookieEfedu
-opengameart.org/content/monsters-slime-skeleton-and-goblin
+Gobelin : CookieEfedu
 
-Boutons de l'interface
-Auteur non identifié
+Archer, ver, piece, diamant, coeur et boutons (art/Separately/)
+Auteurs non identifies
+
+MUSIQUES
+Menu : Pixel Sprinter LOOP - Zane Little (CC0 1.0)
+Victoire : Win Jingle - Fupi (CC0 1.0)
+Game Over : No Hope - Cleyton Kauffman (CC0 1.0)
+Niveau : New Age - Rabbit n Foxes
 
 BRUITAGES
-@Shades
-soundcloud.com/noshades
-
-Clics et frappe au clavier
-Independent.nu - licence CC0
-opengameart.org/content/16-button-clicks
-
-MUSIQUE
-Auteurs non identifiés
+Effets du jeu : @Shades (soundcloud.com/noshades)
+Clics et clavier : Independent.nu / qubodup (CC0)
+Abeille et ver (sortie) : rubberduck (CC0)
+Gobelin et ver (attaque) : AD Sounds (Monster Sounds Vol. 2)
+Sanglier et escargot : synthetises pour le projet (tools/)
 
 POLICE
-Press Start 2P
-The Press Start 2P Project Authors
+Press Start 2P - The Press Start 2P Project Authors
 Licence SIL Open Font 1.1
 
 OUTILS
-OpenJFX (JavaFX), SQLite JDBC (Xerial), JUnit 5
+Java 25, OpenJFX (JavaFX), SQLite JDBC (Xerial), JUnit 5, Maven
