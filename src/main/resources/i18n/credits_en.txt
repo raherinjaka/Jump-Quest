@@ -1,5 +1,5 @@
 JUMP QUEST
-HCI course project by RAHERINJAKA Toky Tambiniaina.
+2D game project by RAHERINJAKA Toky Tambiniaina.
 
 GRAPHICS
 Legacy Fantasy - High Forest 2.3 (tiles, props, bee, boar, snail, HUD)

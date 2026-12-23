@@ -1,5 +1,5 @@
 JUMP QUEST
-Projet de cours IHM realise par RAHERINJAKA Toky Tambiniaina.
+Projet de jeu 2D realise par RAHERINJAKA Toky Tambiniaina.
 
 GRAPHISMES
 Legacy Fantasy - High Forest 2.3 (tuiles, decors, abeille, sanglier, escargot, HUD)
