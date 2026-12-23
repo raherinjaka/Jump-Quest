@@ -124,26 +124,8 @@ au maximum.
 Niveaux :
 
         Niveau 1 - La Foret des Ruches (300 m)
-        Environnement de foret : herbe, plateformes, piques, gobelins,
-        abeilles et vers.
 
         Niveau 2 - Le Vol des Ruches (400 m)
-        Enchaine : foret avec etangs et sangliers, descente vers la ruche,
-        caverne de miel avec abeilles et escargots, remontee et sortie.
-
-Regles principales :
-
-        - Vies : 4 au depart, 4 au maximum. Apres un coup, le joueur
-          beneficie d'une courte invincibilite. A 0 vie : Game Over.
-        - Gain de vie : sous 4 vies, vaincre des ennemis rapporte des
-          points de vie ; 12 points rendent 1 vie.
-        - Fleches : carquois de 5 fleches. Quand le carquois est vide,
-          ramasser 10 pieces le recharge entierement.
-        - Score : les pieces jaunes ramassees et les diamants gagnes sur
-          les ennemis sont comptabilises ensemble. Le meilleur score est
-          enregistre en local et consulte depuis l'ecran Options.
-        - Pieges : les piques, l'eau et les chutes hors du niveau coutent
-          une vie et replacent le joueur sur la derniere zone sure.
 
 Ennemis :
 
