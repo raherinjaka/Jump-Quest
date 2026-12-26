@@ -43,12 +43,6 @@
                 <Slider fx:id="musicSlider" min="0" max="100" value="70" prefWidth="620"/>
             </HBox>
             <HBox alignment="CENTER_LEFT" spacing="18">
-                <ToggleButton fx:id="muteEffectsButton" styleClass="icon-button, ib-headphones">
-                    <tooltip><Tooltip fx:id="effectsTip"/></tooltip>
-                </ToggleButton>
-                <Slider fx:id="effectsSlider" min="0" max="100" value="70" prefWidth="620"/>
-            </HBox>
-            <HBox alignment="CENTER_LEFT" spacing="18">
                 <Label fx:id="languageLabel" styleClass="info" prefWidth="170" minWidth="170"/>
                 <ToggleButton fx:id="frenchButton" text="FR" styleClass="lang-button"/>
                 <ToggleButton fx:id="englishButton" text="EN" styleClass="lang-button"/>

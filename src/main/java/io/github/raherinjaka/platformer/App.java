@@ -124,7 +124,7 @@ public final class App extends Application {
         scores = new ScoreRepository(new DatabaseManager(DatabaseManager.defaultFile()));
 
         audioStore = new AudioSettingsStore(AudioSettingsStore.defaultFile());
-        audioSettings = audioStore.load();
+        audioSettings = audioStore.load().withDefaultEffects();
         savedAudioSettings = audioSettings;
         audio = new AudioManager(audioSettings);
 

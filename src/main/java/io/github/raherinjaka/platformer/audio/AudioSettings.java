@@ -11,6 +11,15 @@ public record AudioSettings(double musicVolume, double effectsVolume, boolean mu
         requireVolume(effectsVolume, "effectsVolume");
     }
 
+    /**
+     * Mêmes réglages de musique, bruitages remis par défaut : les bruitages n'ont plus de
+     * curseur, un ancien réglage enregistré (son coupé, par exemple) ne doit pas rester bloqué.
+     */
+    public AudioSettings withDefaultEffects() {
+        return new AudioSettings(musicVolume, DEFAULT.effectsVolume, musicMuted,
+                DEFAULT.effectsMuted);
+    }
+
     /** {@code false} aussi pour NaN et les infinis. */
     public static boolean isValidVolume(double volume) {
         return volume >= 0.0 && volume <= 1.0;

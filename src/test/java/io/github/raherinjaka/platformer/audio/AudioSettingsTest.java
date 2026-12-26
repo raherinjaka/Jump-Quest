@@ -16,6 +16,13 @@ class AudioSettingsTest {
     }
 
     @Test
+    void defaultEffectsKeepTheMusicSettingsAndUnmuteTheEffects() {
+        AudioSettings saved = new AudioSettings(0.2, 0.0, true, true);
+        assertEquals(new AudioSettings(0.2, AudioSettings.DEFAULT.effectsVolume(), true, false),
+                saved.withDefaultEffects());
+    }
+
+    @Test
     void rejectsVolumesOutsideTheRange() {
         for (double invalid : new double[] {-0.01, 1.01, Double.NaN, Double.POSITIVE_INFINITY}) {
             assertThrows(IllegalArgumentException.class,

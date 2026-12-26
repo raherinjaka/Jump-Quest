@@ -46,8 +46,6 @@ public final class OptionsController {
     @FXML
     private Tooltip musicTip;
     @FXML
-    private Tooltip effectsTip;
-    @FXML
     private Label languageLabel;
     @FXML
     private Label creditsTitleLabel;
@@ -58,11 +56,7 @@ public final class OptionsController {
     @FXML
     private ToggleButton muteMusicButton;
     @FXML
-    private ToggleButton muteEffectsButton;
-    @FXML
     private Slider musicSlider;
-    @FXML
-    private Slider effectsSlider;
     @FXML
     private ToggleButton frenchButton;
     @FXML
@@ -100,13 +94,9 @@ public final class OptionsController {
         });
 
         musicSlider.valueProperty().addListener((obs, previous, current) -> notifyAudioChange());
-        effectsSlider.valueProperty().addListener((obs, previous, current) -> notifyAudioChange());
         muteMusicButton.selectedProperty()
                 .addListener((obs, previous, current) -> notifyAudioChange());
-        muteEffectsButton.selectedProperty()
-                .addListener((obs, previous, current) -> notifyAudioChange());
         musicSlider.disableProperty().bind(muteMusicButton.selectedProperty());
-        effectsSlider.disableProperty().bind(muteEffectsButton.selectedProperty());
 
         applyLanguage();
         Messages.addListener(language -> applyLanguage());
@@ -126,7 +116,6 @@ public final class OptionsController {
                 Player.killsForOneLife(EnemyType.BOAR),
                 Player.killsForOneLife(EnemyType.SNAIL)));
         musicTip.setText(Messages.get("options.tip.music"));
-        effectsTip.setText(Messages.get("options.tip.effects"));
         languageLabel.setText(Messages.get("options.language"));
         creditsTitleLabel.setText(Messages.get("options.credits"));
         creditsLabel.setText(loadCredits(Messages.language()));
@@ -140,18 +129,16 @@ public final class OptionsController {
         Objects.requireNonNull(listener, "listener requis");
         audioListener = ignored -> { };
         musicSlider.setValue(settings.musicVolume() * 100.0);
-        effectsSlider.setValue(settings.effectsVolume() * 100.0);
         muteMusicButton.setSelected(settings.musicMuted());
-        muteEffectsButton.setSelected(settings.effectsMuted());
         audioListener = listener;
     }
 
     private void notifyAudioChange() {
         audioListener.accept(new AudioSettings(
                 musicSlider.getValue() / 100.0,
-                effectsSlider.getValue() / 100.0,
+                AudioSettings.DEFAULT.effectsVolume(),
                 muteMusicButton.isSelected(),
-                muteEffectsButton.isSelected()));
+                AudioSettings.DEFAULT.effectsMuted()));
     }
 
     private static String loadCredits(Language language) {
